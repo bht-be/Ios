@@ -1,0 +1,42 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'ios/**'
+      - 'app/src/main/assets/**'
+      - '.github/workflows/ios.yml'
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      # Une seule source pour la partie web : les mêmes fichiers que l'APK Android
+      - name: Copy web assets
+        run: |
+          mkdir -p ios/Bus/Resources
+          cp app/src/main/assets/index.html app/src/main/assets/extract.js app/src/main/assets/stops.json \
+             app/src/main/assets/leaflet.js app/src/main/assets/leaflet.css ios/Bus/Resources/
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build (sans signature)
+        working-directory: ios
+        run: |
+          xcodebuild -project Bus.xcodeproj -scheme Bus -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/Bus.app
