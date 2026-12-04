@@ -1,0 +1,591 @@
+{
+ "version": 1,
+ "saved": "2026-12-04T10:35:34.947Z",
+ "stops": {
+  "Hay Salama@103.8,425.9": {
+   "n": "Hay Salama",
+   "lat": 33.70029,
+   "lon": -7.379815
+  },
+  "Faculte Des Lettres@116.0,419.4": {
+   "n": "Faculte Des Lettres",
+   "lat": 33.702523,
+   "lon": -7.374651
+  },
+  "Residence Fleur De Lys@123.4,415.8": {
+   "n": "Residence Fleur De Lys",
+   "lat": 33.704366,
+   "lon": -7.370141
+  },
+  "Lycee Technique  Cpge@135.1,410.3": {
+   "n": "Lycee Technique  Cpge",
+   "lat": 33.706104,
+   "lon": -7.365218
+  },
+  "Lycee Des Metiers D'Hotellerie Et Du Tourisme@153.8,411.3": {
+   "n": "Lycee Des Metiers D'Hotellerie Et Du Tourisme",
+   "lat": 33.706034,
+   "lon": -7.355523
+  },
+  "Marjane@168.1,401.9": {
+   "n": "Marjane",
+   "lat": 33.708454,
+   "lon": -7.350971
+  },
+  "Residence Les Sablettes@182.9,393.2": {
+   "n": "Residence Les Sablettes",
+   "lat": 33.713769,
+   "lon": -7.340338
+  },
+  "Rond Point Mohammedia - Casablanca@195.8,385.6": {
+   "n": "Rond Point Mohammedia - Casablanca",
+   "lat": 33.71636,
+   "lon": -7.335104
+  },
+  "Zone Industrielle Mansouria@231.8,422.9": {
+   "n": "Zone Industrielle Mansouria",
+   "lat": 33.700903,
+   "lon": -7.31741
+  },
+  "Depot St? Foughal Bus@247.1,441.6": {
+   "n": "Depot St? Foughal Bus",
+   "lat": 33.693114,
+   "lon": -7.309328
+  },
+  "Douar  Chatbia@276.3,459.3": {
+   "n": "Douar  Chatbia",
+   "lat": 33.686171,
+   "lon": -7.296138
+  },
+  "Stade Benslimane 3@322.9,468.2": {
+   "n": "Stade Benslimane 3",
+   "lat": 33.6853,
+   "lon": -7.277821
+  },
+  "Stade Benslimane 2@341.1,480.2": {
+   "n": "Stade Benslimane 2",
+   "lat": 33.67767,
+   "lon": -7.263854
+  },
+  "Stade Benslimane 1@357.4,491.3": {
+   "n": "Stade Benslimane 1",
+   "lat": 33.672581,
+   "lon": -7.254553
+  },
+  "Rond Point   Mohammedia  -  Bouznika@366.6,505.1": {
+   "n": "Rond Point   Mohammedia  -  Bouznika",
+   "lat": 33.665533,
+   "lon": -7.2511
+  },
+  "Douar Zitoune 1@382.5,565.1": {
+   "n": "Douar Zitoune 1",
+   "lat": 33.643514,
+   "lon": -7.24423
+  },
+  "Rond Point Abouab Benselimane@562.6,622.9": {
+   "n": "Rond Point Abouab Benselimane",
+   "lat": 33.619709,
+   "lon": -7.155861
+  },
+  "Province Benslimane@606.5,646.5": {
+   "n": "Province Benslimane",
+   "lat": 33.610058,
+   "lon": -7.134325
+  },
+  "Terminus Mosquee Al Fath@600.5,611.9": {
+   "n": "Terminus Mosquee Al Fath",
+   "lat": 33.624272,
+   "lon": -7.136901
+  },
+  "Lotissement Sofal@610.1,605.5": {
+   "n": "Lotissement Sofal",
+   "lat": 33.627218,
+   "lon": -7.132395
+  },
+  "Mosquee Kaid Laarbi@617.5,615.7": {
+   "n": "Mosquee Kaid Laarbi",
+   "lat": 33.622617,
+   "lon": -7.12845
+  },
+  "Croisement Av Amgala & Av Hassan 2@622.6,622.5": {
+   "n": "Croisement Av Amgala & Av Hassan 2",
+   "lat": 33.620201,
+   "lon": -7.126463
+  },
+  "Marche Municipal@627.7,630.9": {
+   "n": "Marche Municipal",
+   "lat": 33.616161,
+   "lon": -7.123155
+  },
+  "Terminus Commune Benslimane@637.9,647.1": {
+   "n": "Terminus Commune Benslimane",
+   "lat": 33.609081,
+   "lon": -7.117594
+  },
+  "Conseil Islamique@629.3,643.4": {
+   "n": "Conseil Islamique",
+   "lat": 33.611217,
+   "lon": -7.122307
+  },
+  "Commune Benslimane@638.2,647.3": {
+   "n": "Commune Benslimane",
+   "lat": 33.609079,
+   "lon": -7.11814
+  },
+  "Conseil Islamique 1@626.8,645.7": {
+   "n": "Conseil Islamique 1",
+   "lat": 33.611198,
+   "lon": -7.122483
+  },
+  "Place Istiqlal@631.5,637.5": {
+   "n": "Place Istiqlal",
+   "lat": 33.613149,
+   "lon": -7.121327
+  },
+  "Terminus Oasis@608.7,704.9": {
+   "n": "Terminus Oasis",
+   "lat": 33.586411,
+   "lon": -7.13295
+  },
+  "Mosquee Oasis@607.4,697.2": {
+   "n": "Mosquee Oasis",
+   "lat": 33.590165,
+   "lon": -7.133332
+  },
+  "Mausolee Ben Slimane@618.8,661.7": {
+   "n": "Mausolee Ben Slimane",
+   "lat": 33.603841,
+   "lon": -7.127826
+  },
+  "Centre Hospitalier Benslimane@605.0,598.0": {
+   "n": "Centre Hospitalier Benslimane",
+   "lat": 33.629513,
+   "lon": -7.134503
+  },
+  "Station Traitement Des Eaux Usees@582.5,564.5": {
+   "n": "Station Traitement Des Eaux Usees",
+   "lat": 33.64368,
+   "lon": -7.145727
+  },
+  "Rond Point Ain Sifrjla@574.9,534.4": {
+   "n": "Rond Point Ain Sifrjla",
+   "lat": 33.656162,
+   "lon": -7.149569
+  },
+  "Douar Oulad Ahmed Sahel@568.8,499.3": {
+   "n": "Douar Oulad Ahmed Sahel",
+   "lat": 33.670825,
+   "lon": -7.15241
+  },
+  "Douar Oulad Ahmed Sahel 1@570.7,484.1": {
+   "n": "Douar Oulad Ahmed Sahel 1",
+   "lat": 33.677103,
+   "lon": -7.151462
+  },
+  "Douar Oulad Ahmed Sahel 2@570.7,471.2": {
+   "n": "Douar Oulad Ahmed Sahel 2",
+   "lat": 33.682124,
+   "lon": -7.151433
+  },
+  "Croisement Lbsabes@570.8,427.8": {
+   "n": "Croisement Lbsabes",
+   "lat": 33.699294,
+   "lon": -7.151387
+  },
+  "Arret Mosquee@578.3,395.6": {
+   "n": "Arret Mosquee",
+   "lat": 33.711962,
+   "lon": -7.147815
+  },
+  "Rond Point Souk Lhoud@571.1,355.7": {
+   "n": "Rond Point Souk Lhoud",
+   "lat": 33.729134,
+   "lon": -7.151525
+  },
+  "Ouled Slama@571.4,328.9": {
+   "n": "Ouled Slama",
+   "lat": 33.739459,
+   "lon": -7.151268
+  },
+  "Lycee Essalam@564.8,286.1": {
+   "n": "Lycee Essalam",
+   "lat": 33.75663,
+   "lon": -7.154265
+  },
+  "Hay Essalam@561.8,270.1": {
+   "n": "Hay Essalam",
+   "lat": 33.76328,
+   "lon": -7.155901
+  },
+  "Oneep@560.7,261.0": {
+   "n": "Oneep",
+   "lat": 33.767878,
+   "lon": -7.156478
+  },
+  "Poste Maroc@557.7,229.1": {
+   "n": "Poste Maroc",
+   "lat": 33.780749,
+   "lon": -7.157932
+  },
+  "Centre Bouznika@556.8,217.3": {
+   "n": "Centre Bouznika",
+   "lat": 33.78549,
+   "lon": -7.158353
+  },
+  "Zone Industrielle Bouznika@554.9,194.8": {
+   "n": "Zone Industrielle Bouznika",
+   "lat": 33.794369,
+   "lon": -7.159318
+  },
+  "Residence Doha@555.5,168.9": {
+   "n": "Residence Doha",
+   "lat": 33.804876,
+   "lon": -7.158914
+  },
+  "Rond Point Playa Cafe@552.3,160.3": {
+   "n": "Rond Point Playa Cafe",
+   "lat": 33.80831,
+   "lon": -7.160793
+  },
+  "Ouled Amara@564.7,154.9": {
+   "n": "Ouled Amara",
+   "lat": 33.810845,
+   "lon": -7.153919
+  },
+  "Residence Costa@579.3,147.5": {
+   "n": "Residence Costa",
+   "lat": 33.814004,
+   "lon": -7.146843
+  },
+  "Eden Island@612.9,130.0": {
+   "n": "Eden Island",
+   "lat": 33.820871,
+   "lon": -7.130344
+  },
+  "Marche Cherrat@582.3,189.5": {
+   "n": "Marche Cherrat",
+   "lat": 33.796192,
+   "lon": -7.145389
+  },
+  "Terminus Cherrat@599.1,196.0": {
+   "n": "Terminus Cherrat",
+   "lat": 33.793754,
+   "lon": -7.137248
+  },
+  "Residence Jenane Dalia@536.5,215.4": {
+   "n": "Residence Jenane Dalia",
+   "lat": 33.785791,
+   "lon": -7.167926
+  },
+  "Riad Al Mohit@498.5,240.2": {
+   "n": "Riad Al Mohit",
+   "lat": 33.775497,
+   "lon": -7.187225
+  },
+  "Douar Chyahna 1@482.1,250.9": {
+   "n": "Douar Chyahna 1",
+   "lat": 33.771715,
+   "lon": -7.194083
+  },
+  "Douar Chyahna 2@471.1,258.2": {
+   "n": "Douar Chyahna 2",
+   "lat": 33.768618,
+   "lon": -7.200082
+  },
+  "Group Scolaire Medv@418.2,318.7": {
+   "n": "Group Scolaire Medv",
+   "lat": 33.744259,
+   "lon": -7.226364
+  },
+  "Riad Alkheir@359.5,370.1": {
+   "n": "Riad Alkheir",
+   "lat": 33.722406,
+   "lon": -7.255176
+  },
+  "Pachalik@238.9,423.3": {
+   "n": "Pachalik",
+   "lat": 33.700978,
+   "lon": -7.31431
+  },
+  "Depot  Foughal Bus@247.0,441.2": {
+   "n": "Depot  Foughal Bus",
+   "lat": 33.693195,
+   "lon": -7.309454
+  },
+  "Zone Coussin@422.0,597.7": {
+   "n": "Zone Coussin",
+   "lat": 33.629911,
+   "lon": -7.223674
+  },
+  "Province Benslimane@603.3,650.7": {
+   "n": "Province Benslimane",
+   "lat": 33.608494,
+   "lon": -7.13505
+  },
+  "Agence Du Bassin Hydraulique@594.7,657.6": {
+   "n": "Agence Du Bassin Hydraulique",
+   "lat": 33.605641,
+   "lon": -7.13927
+  },
+  "Zone Industrielle Benslimane@586.2,664.6": {
+   "n": "Zone Industrielle Benslimane",
+   "lat": 33.60268,
+   "lon": -7.143865
+  },
+  "Lotissement Chams Benslimane@574.7,677.7": {
+   "n": "Lotissement Chams Benslimane",
+   "lat": 33.597296,
+   "lon": -7.149468
+  },
+  "Green Land@560.1,694.3": {
+   "n": "Green Land",
+   "lat": 33.590039,
+   "lon": -7.156951
+  },
+  "Douar Bent Abou@522.6,746.0": {
+   "n": "Douar Bent Abou",
+   "lat": 33.569763,
+   "lon": -7.174646
+  },
+  "Ecole Imam Malik@508.9,762.6": {
+   "n": "Ecole Imam Malik",
+   "lat": 33.563066,
+   "lon": -7.181087
+  },
+  "Rond Point Fedalat - Elgara@460.6,800.3": {
+   "n": "Rond Point Fedalat - Elgara",
+   "lat": 33.547276,
+   "lon": -7.205609
+  },
+  "Groupe Scolaire Kaid Hammouda@380.7,788.3": {
+   "n": "Groupe Scolaire Kaid Hammouda",
+   "lat": 33.552394,
+   "lon": -7.245354
+  },
+  "Douar Lgwassam@343.5,783.7": {
+   "n": "Douar Lgwassam",
+   "lat": 33.554072,
+   "lon": -7.263667
+  },
+  "Douar Laghlimienne@318.9,781.6": {
+   "n": "Douar Laghlimienne",
+   "lat": 33.554869,
+   "lon": -7.274704
+  },
+  "Croisement Ouad Elmalhe@292.0,772.4": {
+   "n": "Croisement Ouad Elmalhe",
+   "lat": 33.559041,
+   "lon": -7.288863
+  },
+  "Fedalat@256.5,751.0": {
+   "n": "Fedalat",
+   "lat": 33.567524,
+   "lon": -7.305771
+  },
+  "Croisement De La Route Mohammadia- Fedalat@243.3,746.2": {
+   "n": "Croisement De La Route Mohammadia- Fedalat",
+   "lat": 33.569262,
+   "lon": -7.3121
+  },
+  "Terminus Fedalat@230.9,746.9": {
+   "n": "Terminus Fedalat",
+   "lat": 33.569563,
+   "lon": -7.31795
+  },
+  "Pont Blondin@189.1,375.9": {
+   "n": "Pont Blondin",
+   "lat": 33.72015,
+   "lon": -7.338887
+  },
+  "Camping Mimosa@199.2,359.9": {
+   "n": "Camping Mimosa",
+   "lat": 33.727265,
+   "lon": -7.332964
+  },
+  "Residence Alkawtar@208.3,351.0": {
+   "n": "Residence Alkawtar",
+   "lat": 33.730376,
+   "lon": -7.329215
+  },
+  "Pachalik Al Mansouria@236.6,335.2": {
+   "n": "Pachalik Al Mansouria",
+   "lat": 33.736771,
+   "lon": -7.315705
+  },
+  "Eden Mansouria@265.2,308.9": {
+   "n": "Eden Mansouria",
+   "lat": 33.747649,
+   "lon": -7.301184
+  },
+  "Ben Chaq@324.3,276.2": {
+   "n": "Ben Chaq",
+   "lat": 33.761024,
+   "lon": -7.272034
+  },
+  "Perla Andaloussia@344.5,267.1": {
+   "n": "Perla Andaloussia",
+   "lat": 33.764479,
+   "lon": -7.262841
+  },
+  "Mc Do@400.9,223.9": {
+   "n": "Mc Do",
+   "lat": 33.782537,
+   "lon": -7.234336
+  },
+  "Bahia@465.8,202.9": {
+   "n": "Bahia",
+   "lat": 33.790794,
+   "lon": -7.203145
+  },
+  "Marjane Market@523.4,176.2": {
+   "n": "Marjane Market",
+   "lat": 33.802448,
+   "lon": -7.174366
+  },
+  "Terminus Nejmat Benslimane@649.1,720.0": {
+   "n": "Terminus Nejmat Benslimane",
+   "lat": 33.580124,
+   "lon": -7.112828
+  },
+  "Hay Nejmat Benslimane@646.5,713.5": {
+   "n": "Hay Nejmat Benslimane",
+   "lat": 33.583004,
+   "lon": -7.114458
+  },
+  "Nejmat Benslimane@639.6,703.7": {
+   "n": "Nejmat Benslimane",
+   "lat": 33.587184,
+   "lon": -7.117921
+  },
+  "Jardin Benslimane@641.4,693.4": {
+   "n": "Jardin Benslimane",
+   "lat": 33.59083,
+   "lon": -7.117222
+  },
+  "Res Ben Garden@650.3,688.7": {
+   "n": "Res Ben Garden",
+   "lat": 33.592748,
+   "lon": -7.112579
+  },
+  "Les Roches 1@652.6,682.4": {
+   "n": "Les Roches 1",
+   "lat": 33.59572,
+   "lon": -7.111517
+  },
+  "Les Roches@648.2,674.2": {
+   "n": "Les Roches",
+   "lat": 33.598619,
+   "lon": -7.11338
+  },
+  "College Feline@655.2,669.3": {
+   "n": "College Feline",
+   "lat": 33.600564,
+   "lon": -7.11031
+  },
+  "Centre Educatif Benslimane@646.7,653.6": {
+   "n": "Centre Educatif Benslimane",
+   "lat": 33.606767,
+   "lon": -7.11391
+  },
+  "Station Ain Tizgha@724.8,516.1": {
+   "n": "Station Ain Tizgha",
+   "lat": 33.663269,
+   "lon": -7.075491
+  },
+  "Station Zone 14@714.2,527.6": {
+   "n": "Station Zone 14",
+   "lat": 33.658308,
+   "lon": -7.081376
+  },
+  "Camping Feline@709.4,550.4": {
+   "n": "Camping Feline",
+   "lat": 33.648945,
+   "lon": -7.08361
+  },
+  "Foret Krima@681.0,588.6": {
+   "n": "Foret Krima",
+   "lat": 33.634037,
+   "lon": -7.096861
+  },
+  "Stade De Proximite@643.4,635.4": {
+   "n": "Stade De Proximite",
+   "lat": 33.614287,
+   "lon": -7.116047
+  },
+  "Entree Est Benslimane@675.3,675.2": {
+   "n": "Entree Est Benslimane",
+   "lat": 33.59813,
+   "lon": -7.100015
+  },
+  "Souk Commune Ziaida@732.0,707.9": {
+   "n": "Souk Commune Ziaida",
+   "lat": 33.584938,
+   "lon": -7.072461
+  },
+  "Nassim Benslimane@745.8,716.5": {
+   "n": "Nassim Benslimane",
+   "lat": 33.581149,
+   "lon": -7.065565
+  },
+  "Zone Ain Lagsab@762.8,730.3": {
+   "n": "Zone Ain Lagsab",
+   "lat": 33.575803,
+   "lon": -7.057413
+  },
+  "Croisement Ain Lagsab@788.9,755.9": {
+   "n": "Croisement Ain Lagsab",
+   "lat": 33.56513,
+   "lon": -7.044298
+  },
+  "Croisement Sidi Betach@829.6,779.9": {
+   "n": "Croisement Sidi Betach",
+   "lat": 33.555557,
+   "lon": -7.024588
+  },
+  "Mosquee Abou Baker@802.6,769.4": {
+   "n": "Mosquee Abou Baker",
+   "lat": 33.560066,
+   "lon": -7.037846
+  },
+  "Arret Bus Had Frid 1@858.8,803.2": {
+   "n": "Arret Bus Had Frid 1",
+   "lat": 33.545852,
+   "lon": -7.009976
+  },
+  "Mosque Salah Had Frid@869.7,809.7": {
+   "n": "Mosque Salah Had Frid",
+   "lat": 33.543379,
+   "lon": -7.00515
+  },
+  "Terminus Souk Had Frid@907.3,830.0": {
+   "n": "Terminus Souk Had Frid",
+   "lat": 33.534562,
+   "lon": -6.985705
+  },
+  "Jardin Chams Elmadina@616.4,639.2": {
+   "n": "Jardin Chams Elmadina",
+   "lat": 33.613177,
+   "lon": -7.129405
+  },
+  "Chams Elmadina@613.1,630.8": {
+   "n": "Chams Elmadina",
+   "lat": 33.616923,
+   "lon": -7.13121
+  },
+  "Chams Elmadina 1@610.3,623.8": {
+   "n": "Chams Elmadina 1",
+   "lat": 33.618856,
+   "lon": -7.132111
+  },
+  "Parc Lalla Meriem@594.6,612.6": {
+   "n": "Parc Lalla Meriem",
+   "lat": 33.624922,
+   "lon": -7.135019
+  },
+  "Parc Lalla Meriem@604.5,609.1": {
+   "n": "Parc Lalla Meriem",
+   "lat": 33.622556,
+   "lon": -7.134645
+  }
+ }
+}

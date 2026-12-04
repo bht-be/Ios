@@ -1,0 +1,34 @@
+name: Bus
+options:
+  bundleIdPrefix: com.bus
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  Bus:
+    type: application
+    platform: iOS
+    sources:
+      - path: Bus
+        excludes:
+          - "Resources/**"
+      - path: Bus/Resources
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Bus
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocationWhenInUseUsageDescription: "La position sert à trouver l'arrêt de bus le plus proche."
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bus.app
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"

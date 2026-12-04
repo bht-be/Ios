@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Bus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/leaflet.css">
+<script src="/leaflet.js"></script>
+<style>
+:root{color-scheme:light;--bg:#F4F6FB;--panel:#FFFFFF;--panel2:#EEF2FA;--line:#DDE3F0;--tx:#141B34;--mu:#5F6B8A;--amber:#FFB800;--amber-d:#C77F00;--green:#19C37D;--r:18px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:20;background:#FFFFFFeb;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.logo{font-weight:700;font-size:19px;letter-spacing:-.01em}
+.logo b{color:var(--amber)}
+#st{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mu);font-weight:500}
+#rf{margin-left:12px;border:0;background:var(--panel2);color:var(--tx);border-radius:10px;height:30px;padding:0 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+#rf:active{opacity:.7}
+#st i{width:9px;height:9px;border-radius:50%;background:#555}
+#st.ok i{background:var(--green);animation:p 1.8s infinite}
+#st.err i{background:#E5484D}
+@keyframes p{0%{box-shadow:0 0 0 0 #19c37d88}70%{box-shadow:0 0 0 8px #19c37d00}100%{box-shadow:0 0 0 0 #19c37d00}}
+h2{font-size:22px;margin:26px 0 12px;letter-spacing:-.01em}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,.8fr);gap:16px;align-items:start}
+.mapbox{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+#lmap{height:72vh;min-height:420px;background:#dfe6ea}
+#map{pointer-events:none}
+#map .pl{pointer-events:auto}
+#align{display:none!important;position:absolute;left:12px;bottom:22px;z-index:800;display:flex;gap:4px;align-items:center;background:#FFFFFFeb;border:1px solid var(--line);border-radius:12px;padding:4px;color:var(--mu);font-size:11.5px}
+#align button{border:0;background:var(--panel2);color:var(--tx);border-radius:8px;min-width:30px;height:28px;cursor:pointer;font-size:14px}
+#align span{padding:0 6px}
+.badge{z-index:800;position:absolute;top:12px;left:12px;background:#FFFFFFeb;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}
+.route-g{fill:none;stroke:#fff!important;stroke-width:8px;opacity:.92;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.route-l{fill:none;stroke-width:4px;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.rt{transition:opacity .25s}
+.town{fill:#0A0F1F;font:700 15px Poppins,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.townd{fill:#0A0F1F;stroke:#fff;stroke-width:3px}
+#map .town,#map .townd{display:none!important}   /* noms des villes + ronds noirs masqués */
+.pl-hit{fill:transparent;cursor:pointer}
+.pl-dot{fill:#fff;stroke:#0A0F1F;stroke-width:1.6;r:4.5}
+.pl:hover .pl-dot{fill:var(--amber);r:5.6}
+.pl.on .pl-dot{fill:var(--amber);stroke:#fff;stroke-width:2}
+.ring{fill:#ffb80030;stroke:var(--amber);stroke-width:2.2}
+.bus{transition:transform 5s linear,opacity .25s}
+.bus circle{stroke:#fff;stroke-width:2.5}
+.bus text{fill:#fff;font:700 13px Poppins,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.arr path{stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.arr{transition:transform .6s}
+.arr.soft{opacity:.5}
+.bus.offline circle,.bus.idle circle{fill:#8E98AC!important}
+.bus.offline{opacity:.85}
+.bus.offline .arr,.bus.idle .arr{display:none}
+.bus.merged circle,.bus.merged text{opacity:0}
+.merge circle{fill:var(--green);stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 8px #19c37dcc)}
+.merge text{fill:#fff;font:800 12px Poppins,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.off{opacity:.12!important}
+.hide{display:none!important}
+#hs{margin-top:12px}
+.hsb{width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--panel2);color:var(--tx);font:600 13.5px Poppins,sans-serif;cursor:pointer}
+#hs .tw{margin-top:8px}
+tr.hsrow{cursor:pointer}
+#all{margin-top:12px;width:100%;border:0;border-radius:12px;padding:11px;background:var(--amber);color:#0A0F1F;font:600 13.5px Poppins,sans-serif;cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+#stop h3{margin:0 0 8px;font-size:17px}
+#stop p{margin:8px 0 0;color:var(--mu);font-size:13px}
+.bi{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.bi .eta{font-size:16px;font-weight:700;min-width:64px}
+.sm{color:var(--mu);font-size:12px}
+.bi .m{flex:1;min-width:0;text-align:left;line-height:1.45}
+#appr h4{margin:12px 0 2px;font-size:13px;color:var(--mu);font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 9px;border-radius:8px;color:#fff;font-weight:700;font-size:12.5px}
+#sum{margin:0 0 8px;color:var(--mu);font-size:13px}
+#sum b{color:var(--tx)}
+.tw{overflow-x:auto}
+table{width:100%;min-width:680px;border-collapse:separate;border-spacing:0 6px}
+th{text-align:left;font-size:12.5px;font-weight:600;color:var(--mu);padding:4px 14px}
+td{background:var(--panel2);padding:12px 14px;font-size:14px;vertical-align:middle}
+td:first-child{border-radius:12px 0 0 12px}td:last-child{border-radius:0 12px 12px 0}
+tr[data-l]{cursor:pointer}
+tr[data-l]:hover td{background:#E3EAF8}
+tr.on td{background:#FFF1CC;box-shadow:inset 0 1px 0 var(--amber),inset 0 -1px 0 var(--amber)}
+td .chip{min-width:44px;height:28px;font-size:14px}
+.nx{font-size:20px;font-weight:700;color:var(--amber-d);font-variant-numeric:tabular-nums}
+.nxto{display:block;color:var(--mu);font-size:11.5px}
+.none{color:#8793B0}
+.then{font-variant-numeric:tabular-nums;color:#3A4666}
+.s{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.s-now{background:var(--green);color:#fff}.s-soon{background:var(--amber);color:#0A0F1F}.s-plan{background:#DCE7FF;color:#2A4A8A}.s-none{background:#E6EAF3;color:#6A7898}
+.gps{font-weight:700}.gps::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--green)}
+.gps.z{color:#8793B0}.gps.z::before{background:#B6BED2}
+#msg{margin:12px 0 40px;color:var(--mu);font-size:12.5px;line-height:1.6}
+@media(max-width:900px){.grid{grid-template-columns:1fr}th:nth-child(4),td:nth-child(4){display:none}table{min-width:560px}}
+
+/* ---------- réglages des arrêts (flèches) ---------- */
+.stpg a{font-size:17px;line-height:30px;text-align:center;text-decoration:none;color:#141B34;cursor:pointer}
+#stp{display:none;position:absolute;top:12px;right:56px;z-index:900;width:252px;max-width:calc(100% - 70px);background:#FFFFFFf5;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 6px 24px #0002;font-size:12.5px;color:var(--tx)}
+#stp h4{margin:0 0 6px;font-size:13.5px}
+#stp .sm{color:var(--mu);font-size:11.5px}
+#stp .pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,42px);gap:4px;justify-content:center;margin:10px 0 8px}
+#stp .pad button{border:0;border-radius:10px;background:var(--panel2);color:var(--tx);font-size:18px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none}
+#stp .pad button:active{background:var(--amber)}
+#stp .pad .c{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mu)}
+#stp .row{display:flex;gap:6px;align-items:center;margin:6px 0}
+#stp .row button,#stp .btn{border:0;border-radius:9px;background:var(--panel2);color:var(--tx);font:600 12px Poppins,sans-serif;padding:7px 9px;cursor:pointer}
+#stp .row button.on{background:var(--amber)}
+#stp .btn{width:100%;margin-top:6px}
+#stp .save{background:var(--green);color:#fff}
+#stp textarea{width:100%;height:70px;font:11px monospace;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+#stp details summary{cursor:pointer;margin-top:8px;color:var(--mu)}
+
+/* ---------- recherche d'arrêt ---------- */
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+#srch{padding:10px 12px}
+#srch input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:500 14px Poppins,sans-serif;background:var(--panel2);color:var(--tx);outline:none}
+#srch input:focus{border-color:var(--amber)}
+#srch .res{display:none;max-height:250px;overflow:auto;margin-top:8px;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+#srch .res.open{display:block}
+#srch .it{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px}
+#srch .it:active,#srch .it.act{background:var(--panel2)}
+#srch .it .chips{flex:none;gap:4px}
+#srch .it .chip{min-width:28px;height:20px;font-size:11px;padding:0 6px}
+#srch .none{padding:10px 4px;color:var(--mu);font-size:13px}
+
+/* ---------- mode GPS ---------- */
+.gpsb a{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:#141B34;cursor:pointer}
+.gpsb.on a{color:#1A73E8}
+.gpss{display:none;margin-top:8px;font-size:12.5px;color:var(--mu);align-items:center;justify-content:space-between;gap:8px}
+.gpss.on{display:flex}
+.gpss button{border:0;border-radius:9px;background:var(--panel2);color:var(--tx);font:600 12px Poppins,sans-serif;padding:6px 10px;cursor:pointer;flex:none}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="logo"><b>Bus</b></div><div id="st"><i></i><span>Connexion…</span></div><button id="rf" title="Actualiser la page">⟳ Actualiser</button></div></header>
+<button id="xm" style="display:none;margin:6px 14px;padding:8px 12px;border:0;border-radius:10px;background:var(--panel2);color:var(--tx);font:600 13px Poppins,sans-serif">💾 Exporter la carte (map.html)</button><div id="xmr" style="display:none;margin:0 14px 8px;font-size:12px;color:var(--mu)"></div>
+<pre id="dbg" style="display:none;margin:0;padding:10px 14px;background:#000;color:#9fe;font:11px/1.5 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto"></pre>
+<main class="wrap">
+  <h2>Bus en direct</h2>
+  <div class="grid">
+    <div class="mapbox"><div id="lmap"></div><svg id="map" viewBox="0 0 1000 900" preserveAspectRatio="none" style="display:none"></svg><div class="badge" id="count">0 bus</div><div id="align"></div></div>
+    <div class="side">
+      <div class="panel" id="srch"><input id="srchi" type="search" placeholder="Rechercher un arrêt…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Rechercher un arrêt"><div class="res" id="srchr"></div><div id="gpss" class="gpss"></div></div>
+      <div class="panel" id="stop"><h3>Touchez un arrêt</h3><p>Les lignes qui passent et les bus en ligne apparaissent ici.</p></div>
+    </div>
+  </div>
+  <h2>Horaires des départs</h2>
+  <div class="panel"><p id="sum"></p><div class="tw" id="tbl"></div><div id="hs"></div></div>
+  <p id="msg"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const SRC = 'https://tarikgo.somayar.com/';
+  const EVERY = 5000;
+  const HIDE = ['L99'];                      // lignes retirées de l'application (carte, bus, arrêts, horaires)
+  let mapHtml = '', mapSaved = false;          // carte (lignes + arrêts) : fichier de l'APK, sinon cache, sinon site source
+  let curStop = null;
+  let gps = null;                            // dernière position GPS {lat, lon, acc} (null = GPS désactivé)                        // arrêt actuellement touché
+  let selLines = null;                       // lignes de l'arrêt choisi (null = tout afficher)
+  const MERGE = false;                       // true = bus superposés regroupés en rond vert; false = chaque bus seul, comme TarikGo                       // actualisation en ms
+  const PROXIES = [                          // 0) serveur local (server.py)  1) direct  2) et 3) relais CORS
+    u => '/s',
+    u => u,
+    u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
+    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u)
+  ];
+  const META = {
+    L1: ['Mosquée Al Fath', 'Gare de Mohammedia'], L2: ['Bouznika', 'Gare de Mohammedia'], L3: ['Bouznika', 'Gare de Mohammedia'],
+    L4: ['Benslimane Felline', 'Cherrat'], L5: ['Souk Had Frid', 'Ain Tizgha'], L6: ['Commune Benslimane', 'Fedalat'],
+    L7: ['Oasis', 'Nejmat Benslimane'], L99: ['Commune Benslimane', 'Pont Blondin']
+  };
+
+  const $ = s => document.querySelector(s);
+  const setHTML = (sel, h) => {                   // n'écrit que si le contenu change, et garde le défilement des tableaux
+    const e = $(sel); if (!e || e._h === h) return; e._h = h;
+    const sc = [[e.scrollLeft, e.scrollTop]].concat([...e.querySelectorAll('.tw')].map(t => [t.scrollLeft, t.scrollTop]));
+    e.innerHTML = h;
+    [e].concat([...e.querySelectorAll('.tw')]).forEach((t, i) => { if (sc[i]) { t.scrollLeft = sc[i][0]; t.scrollTop = sc[i][1]; } });
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (t, a = {}) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const natural = (a, b) => a.localeCompare(b, 'fr', { numeric: true });
+
+  const map = $('#map');
+  if (!window.L) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:20px">Connexion Internet requise pour charger la carte OpenStreetMap (Leaflet).</p>'); return; }
+
+  /* ---------- fond OpenStreetMap : on cale la carte SVG de TarikGo sur la vraie carte ---------- */
+  const S0 = 118225, LON0 = -7.1214 * Math.PI / 180, MY0 = 0.62357, X0 = 631.8, Y0 = 640.4;   // point d'ancrage : Benslimane
+  let geo = { x: 0, y: 0, s: 1 }, K = 1;
+  try { Object.assign(geo, JSON.parse(localStorage.getItem('tg-geo') || '{}')); } catch (e) {}
+  const toLL = (x, y) => {
+    const S = S0 * geo.s, lon = LON0 + (x - X0 - geo.x) / S, my = MY0 - (y - Y0 - geo.y) / S;
+    return [Math.atan(Math.sinh(my)) * 180 / Math.PI, lon * 180 / Math.PI];
+  };
+  const bnds = () => L.latLngBounds(toLL(0, 900), toLL(1000, 0));
+  const lm = L.map('lmap', { zoomSnap: 0.25, maxZoom: 18 });
+  lm.zoomControl.setPosition('topright');   // boutons + / − à droite (ne gênent plus le badge à gauche)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(lm);
+  lm.fitBounds(L.latLngBounds(toLL(60, 700), toLL(700, 140)));
+  const ovl = L.svgOverlay(map, bnds()).addTo(lm);
+  map.style.display = '';
+  let lastK = -1, rq = 0, FB = 1;
+  function rescale(force) {                       // garde les bus / arrêts à taille constante quand on zoome
+    const px = 256 * Math.pow(2, lm.getZoom()) / (2 * Math.PI);
+    K = Math.min(3, Math.max(.3, S0 * geo.s / px));
+    if (!force && Math.abs(K - lastK) < 0.003) return;
+    lastK = K;
+    const z = lm.getZoom();
+    FB = Math.min(1.15, Math.max(.4, Math.pow(2, (z - 13) * .45)));       // dézoomé = ronds plus petits, zoomé = taille normale
+    const sc = 'scale(' + (K * FB).toFixed(3) + ')', scp = 'scale(' + (K * Math.max(FB, .65)).toFixed(3) + ')';
+    map.querySelectorAll('.pl').forEach(p => p.setAttribute('transform', (p.dataset.t || '') + ' ' + scp));
+    buses.forEach(b => b.inner.setAttribute('transform', sc));
+    map.querySelectorAll('.town').forEach(t => { t.style.fontSize = (15 * K) + 'px'; });
+  }
+  lm.on('zoom', () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; rescale(); }); });
+  const al = $('#align');
+  al.innerHTML = '<button data-a="l" title="Décaler à gauche">◀</button><button data-a="u" title="Monter">▲</button><button data-a="d" title="Descendre">▼</button><button data-a="r" title="Décaler à droite">▶</button><button data-a="+" title="Agrandir les lignes">＋</button><button data-a="-" title="Rétrécir les lignes">－</button><span id="gv"></span><span id="sn"></span>';
+  const showGeo = () => { $('#gv').textContent = `Aligner ${geo.x} ${geo.y} ×${geo.s.toFixed(3)}`; };
+  al.addEventListener('click', e => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'snap') { snapRoutes(true); return; }
+    const st = 3;
+    if (a === 'l') geo.x += st; if (a === 'r') geo.x -= st; if (a === 'u') geo.y += st; if (a === 'd') geo.y -= st;
+    if (a === '+') geo.s *= .99; if (a === '-') geo.s *= 1.01;
+    ovl.setBounds(bnds()); rescale(true); showGeo(); applySnap();
+    try { localStorage.setItem('tg-geo', JSON.stringify(geo)); } catch (err) {}
+  });
+  showGeo();
+  let settled = false, warm = [], t0 = Date.now(), layer = null, ov = null, ready = false, pi = 0, hl = null, last = null;
+  const buses = [];                          // {el, arr, l, x, y, h, sure}
+  const color = {};
+
+  /* ---------- récupération ---------- */
+  async function getHTML() {
+    const url = SRC + '?t=' + Date.now();
+    const errs = [];
+    for (let k = 0; k < PROXIES.length; k++) {
+      const i = (pi + k) % PROXIES.length;
+      const name = ['serveur local', 'direct', 'relais 1', 'relais 2'][i];
+      try {
+        const r = await fetch(PROXIES[i](url), { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const t = await r.text();
+        if (!t.includes('id="map"')) throw new Error('page sans carte');
+        pi = i; return { html: t, via: name };
+      } catch (e) { errs.push(name + ' : ' + (e.message === 'Failed to fetch' ? 'bloqué (CORS/réseau)' : e.message)); }
+    }
+    throw new Error(errs.join(' | '));
+  }
+
+  function fixTo(l, to) { return ['L1', 'L2', 'L3'].includes(l) && /gare\s*(de\s*)?mohammedia/i.test(to) ? 'Gare de Mohammedia' : to; }
+  function parse(doc) {
+    const m = doc.querySelector('#map');
+    const out = { m, buses: [], deps: [] };
+    doc.querySelectorAll('#buses .bus').forEach(g => {
+      const t = /translate\(\s*(-?[\d.]+)(?:px)?[\s,]+(-?[\d.]+)/.exec(g.getAttribute('style') || '');
+      const tx = g.querySelector('.bus-l') || g.querySelector('text');
+      const lbl = tx ? tx.textContent.trim() : 'x';          // pas de numéro affiché = bus hors service (gris)
+      if (t) out.buses.push({ l: lbl ? (g.dataset.l || '') : '', x: +t[1], y: +t[2], fill: (g.querySelector('circle') || g).getAttribute('fill') });
+    });
+    doc.querySelectorAll('#deps .dep').forEach(d => {
+      const ch = d.querySelector('.chip');
+      if (!ch) return;
+      const t = (d.querySelector('.t') || {}).textContent || '';
+      out.deps.push({ l: ch.textContent.trim(), to: fixTo(ch.textContent.trim(), ((d.querySelector('.to') || {}).textContent || '').trim()), t: t.trim(),
+        m: /approche/i.test(t) ? 0 : +((/(\d+)\s*min/.exec(t) || [, 999])[1]) });
+    });
+    return out;
+  }
+
+  /* ---------- carte : géométrie reprise de la page source ---------- */
+  function initMap(m) {
+    [...m.children].forEach(ch => { if (ch.id !== 'buses') map.appendChild(document.importNode(ch, true)); });
+    map.querySelectorAll('.rt').forEach(r => { if (HIDE.includes(r.dataset.l)) r.remove(); });
+    map.querySelectorAll('.pl').forEach(p => {
+      const ls = (p.dataset.lines || '').split(' ').filter(Boolean), k = ls.filter(l => !HIDE.includes(l));
+      if (ls.length && !k.length) p.remove(); else if (k.length !== ls.length) p.dataset.lines = k.join(' ');
+    });
+    map.querySelectorAll('.rt').forEach(r => {
+      r.classList.remove('dim');
+      color[r.dataset.l] = (r.querySelector('.route-l') || r).getAttribute('stroke');
+    });
+    map.querySelectorAll('.pl').forEach(p => { p.classList.remove('sel'); const s = p.querySelector('.sel-ring'); if (s) s.remove(); });
+    layer = mk('g'); ov = mk('g');
+    map.appendChild(layer); map.appendChild(ov);
+    ready = true;
+    map.querySelectorAll('.pl').forEach(p => { p.dataset.t = p.getAttribute('transform'); });
+    try { addGare(); } catch (e) { window.__gareErr = String(e); }
+    rescale(true);
+    snapRoutes(false);
+    try { installKmz(); } catch (e) { window.__kmzErr = String(e); }
+    calibrate();
+  }
+
+
+  /* ---------- L01 (= L1) : renommage du dernier arrêt côté Mohammedia ----------
+     dernier arrêt (nommé « Gare Mohammedia » par TarikGo) -> « Hopital My Abdellah » */
+  function renameL1() {
+    const pls = [...map.querySelectorAll('.pl')].filter(p => (p.dataset.lines || '').split(' ').includes('L1'));
+    const nm = p => p.getAttribute('aria-label') || '';
+    const isG = p => { const n = norm(nm(p)); return n.includes('gare') && n.includes('mohammedia'); };
+    pls.filter(isG).forEach(p => { p.setAttribute('aria-label', 'Hopital My Abdellah'); const t = p.querySelector('title'); if (t) t.textContent = 'Hopital My Abdellah'; });
+  }
+  /* ---------- station « Gare de Mohammedia » (position Google Maps) pour L1, L2 et L3 ---------- */
+  const GARE_LL = [33.6956345, -7.3877604], GARE_LINES = ['L1', 'L2', 'L3'];
+  function addGare() {
+    const all = [...map.querySelectorAll('.pl')];
+    if (!all.length) return;
+    const [gx, gy] = toXY(GARE_LL[0], GARE_LL[1]);
+    const posOf = p => { const m = PLRE.exec(p.dataset.t || p.getAttribute('transform') || ''); return m ? [+m[1], +m[2]] : null; };
+    let near = null, nd = 3;                                  // arrêt déjà là (≤ 3 unités ≈ 135 m) : on le réutilise
+    all.forEach(p => { const q = posOf(p); if (!q) return; const d = Math.hypot(q[0] - gx, q[1] - gy); if (d < nd) { nd = d; near = p; } });
+    let el = near;
+    if (!el) {
+      const tpl = all.find(p => (p.dataset.lines || '').split(' ').includes('L1')) || all[0];
+      el = tpl.cloneNode(true); el.removeAttribute('id');
+      el.classList.remove('on', 'sel', 'hide'); el.querySelectorAll('.ring,.sel-ring').forEach(r => r.remove());
+      const tr = 'translate(' + gx.toFixed(2) + ' ' + gy.toFixed(2) + ')';
+      el.setAttribute('transform', tr); el.dataset.t = tr; delete el.dataset.t0;
+      tpl.parentNode.insertBefore(el, tpl.nextSibling);
+    }
+    const ls = new Set((el.dataset.lines || '').split(' ').filter(Boolean)); GARE_LINES.forEach(l => ls.add(l));
+    el.dataset.lines = [...ls].join(' ');
+    el.setAttribute('aria-label', 'Gare de Mohammedia');
+    const t = el.querySelector('title'); if (t) t.textContent = 'Gare de Mohammedia';
+    // anciens arrêts « Gare Mohammedia » de TarikGo (L1-L3) : fusionnés dans la nouvelle gare s'ils sont à ≤ 4 unités (≈ 180 m)
+    // (la gare devient le dernier arrêt) ; sinon, côté L1, ils deviennent « Hopital My Abdellah »
+    all.forEach(p => {
+      if (p === el) return;
+      const l0 = (p.dataset.lines || '').split(' ').filter(Boolean);
+      if (!l0.some(l => GARE_LINES.includes(l))) return;
+      const n = norm(p.getAttribute('aria-label') || '');
+      if (!(n.includes('gare') && n.includes('mohammedia'))) return;
+      const q = posOf(p), d = q ? Math.hypot(q[0] - gx, q[1] - gy) : 1e9;
+      if (d < 4) { const u = new Set((el.dataset.lines || '').split(' ').filter(Boolean)); l0.forEach(l => u.add(l)); el.dataset.lines = [...u].join(' '); p.remove(); }
+      else if (l0.includes('L1')) { p.setAttribute('aria-label', 'Hopital My Abdellah'); const tt = p.querySelector('title'); if (tt) tt.textContent = 'Hopital My Abdellah'; }
+    });
+  }
+
+  const route = {};
+  function tangent(l, x, y) {
+    const p = route[l] !== undefined ? route[l] : (route[l] = map.querySelector(`.rt[data-l="${l}"] .route-l`));
+    if (!p) return 0;
+    const L = p.getTotalLength(); let best = 0, bd = Infinity;
+    for (let i = 0; i <= 120; i++) { const q = p.getPointAtLength(L * i / 120), d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = L * i / 120; } }
+    const a = p.getPointAtLength(Math.max(0, best - 4)), b = p.getPointAtLength(Math.min(L, best + 4));
+    return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  }
+
+  /* ---------- recalage des lignes sur les vraies routes (OSRM map-matching) ----------
+     Les lignes TarikGo sont dessinées « à la main » : elles ne suivent pas exactement les routes OSM.
+     On échantillonne chaque ligne, on la colle sur le réseau routier, puis on remplace le tracé.
+     Les bus, les arrêts et les horaires ne changent pas : seule la géométrie des lignes est corrigée. */
+  const SNAP = false;                              // false = tracés et déplacement des bus d'origine (TarikGo) ; true = recalage sur les routes OSRM
+  const SNAP_KEY = 'tg-snap-v1', MAXSNAP = 5;      // MAXSNAP en unités SVG (1 unité ≈ 45 m)
+  const snapped = [], orig = new Map();
+
+  /* ---------- tracés réels (fichiers KMZ) : la ligne suit les routes, bus et arrêts sont recollés dessus ----------
+     L1 = L01 : « main » = Gare Mohammedia -> Benslimane (KMZ normal), « back » = retour (KMZ 1) ; L2 = L02 (Gare Mohammedia -> Bouznika) ; L3 = L03 (Gare Mohammedia -> Bouznika) ; L4 = L04 (Benslimane -> Bouznika) ; L5 = L05 (Ain Tizgha -> Souk El Had Frid) ; L6 = L06 (Benslimane -> Fedalat) ; L7 = L07 (Benslimane). [lat, lon] */
+  const FIXTOL = 10;                                // unités SVG (≈ 450 m) : distance max pour recoller un bus / arrêt
+  const KMZ = {"L1":{"main":[[33.6958,-7.38796],[33.696,-7.38762],[33.69612,-7.38768],[33.6973,-7.38556],[33.69802,-7.38419],[33.70039,-7.37941],[33.70113,-7.37778],[33.70221,-7.37527],[33.70315,-7.37285],[33.70324,-7.37228],[33.70321,-7.37224],[33.70318,-7.37206],[33.70322,-7.3719],[33.70328,-7.37179],[33.70344,-7.37169],[33.7036,-7.37152],[33.70375,-7.37127],[33.70388,-7.37097],[33.70522,-7.3676],[33.70678,-7.36346],[33.70684,-7.36311],[33.70678,-7.36268],[33.70542,-7.36021],[33.70528,-7.35988],[33.70515,-7.35948],[33.70493,-7.35814],[33.70489,-7.358],[33.70475,-7.35774],[33.70474,-7.35755],[33.70478,-7.35745],[33.70486,-7.35737],[33.70494,-7.35736],[33.70553,-7.35626],[33.70636,-7.35502],[33.70726,-7.35354],[33.70763,-7.35286],[33.70896,-7.35012],[33.70903,-7.34989],[33.709,-7.34982],[33.70901,-7.34972],[33.7091,-7.3496],[33.70924,-7.34953],[33.70937,-7.34931],[33.71307,-7.34167],[33.71375,-7.3404],[33.71407,-7.33963],[33.71468,-7.33846],[33.71512,-7.33748],[33.71529,-7.33695],[33.71549,-7.3365],[33.71592,-7.33567],[33.71615,-7.33531],[33.7165,-7.33487],[33.71654,-7.33473],[33.71692,-7.33422],[33.717,-7.33394],[33.71697,-7.33379],[33.7169,-7.33359],[33.71641,-7.33308],[33.7146,-7.33137],[33.7137,-7.33061],[33.71249,-7.32979],[33.7121,-7.32963],[33.71198,-7.32965],[33.7119,-7.32961],[33.71183,-7.32949],[33.71184,-7.32936],[33.71175,-7.32922],[33.71131,-7.32869],[33.71027,-7.32728],[33.70991,-7.32686],[33.70924,-7.32627],[33.70727,-7.32484],[33.70682,-7.32443],[33.70647,-7.32403],[33.70529,-7.32246],[33.70246,-7.31937],[33.70107,-7.31766],[33.70072,-7.31729],[33.70019,-7.31687],[33.70009,-7.31686],[33.70003,-7.31681],[33.69998,-7.3167],[33.69998,-7.31663],[33.6997,-7.31618],[33.69722,-7.31323],[33.69691,-7.31292],[33.69649,-7.31258],[33.69515,-7.31179],[33.69478,-7.31152],[33.69448,-7.31124],[33.69408,-7.31077],[33.6926,-7.3085],[33.69239,-7.30813],[33.69204,-7.30731],[33.69167,-7.30607],[33.69144,-7.30542],[33.69118,-7.30487],[33.68703,-7.29825],[33.6867,-7.29754],[33.68643,-7.29663],[33.68624,-7.29573],[33.68603,-7.29437],[33.68597,-7.29377],[33.68595,-7.29301],[33.68598,-7.29248],[33.68603,-7.29216],[33.68659,-7.28922],[33.68662,-7.28881],[33.68662,-7.28799],[33.68551,-7.27869],[33.68529,-7.27737],[33.68512,-7.27687],[33.68492,-7.2764],[33.68462,-7.27588],[33.67989,-7.2688],[33.6793,-7.26791],[33.67909,-7.26754],[33.67867,-7.2666],[33.67813,-7.26511],[33.67802,-7.26489],[33.6779,-7.26487],[33.6778,-7.26474],[33.67779,-7.26461],[33.67785,-7.26448],[33.67779,-7.26421],[33.67587,-7.25913],[33.6756,-7.25861],[33.67533,-7.2582],[33.67526,-7.25803],[33.67525,-7.25792],[33.67511,-7.25767],[33.67451,-7.25679],[33.67327,-7.25545],[33.67202,-7.25424],[33.67016,-7.25262],[33.67001,-7.25251],[33.66975,-7.2524],[33.66899,-7.25241],[33.66886,-7.25238],[33.66822,-7.25198],[33.66726,-7.25145],[33.66707,-7.25126],[33.66677,-7.25103],[33.66667,-7.25104],[33.66654,-7.25095],[33.66599,-7.25101],[33.66569,-7.25092],[33.66447,-7.25069],[33.66344,-7.25064],[33.66166,-7.25075],[33.65913,-7.25108],[33.65854,-7.25112],[33.65811,-7.25111],[33.65676,-7.25094],[33.65573,-7.25069],[33.6554,-7.25058],[33.65459,-7.25022],[33.6523,-7.24899],[33.64787,-7.24653],[33.64354,-7.24419],[33.64278,-7.24385],[33.64271,-7.24389],[33.6426,-7.24387],[33.64254,-7.24382],[33.64251,-7.24373],[33.64194,-7.24332],[33.63911,-7.24182],[33.63774,-7.24101],[33.63727,-7.24066],[33.63683,-7.24027],[33.63611,-7.23948],[33.63569,-7.23896],[33.63534,-7.23846],[33.63479,-7.23759],[33.63031,-7.22818],[33.63012,-7.22772],[33.62992,-7.22711],[33.62974,-7.22627],[33.62967,-7.22547],[33.62971,-7.22471],[33.62978,-7.22431],[33.631,-7.21952],[33.63133,-7.21847],[33.63306,-7.21347],[33.63318,-7.21305],[33.63332,-7.21239],[33.63338,-7.2117],[33.63335,-7.21086],[33.63326,-7.21022],[33.63305,-7.20941],[33.6329,-7.20902],[33.62533,-7.19143],[33.62501,-7.19058],[33.62484,-7.18987],[33.62455,-7.1881],[33.6242,-7.18622],[33.62413,-7.18554],[33.62332,-7.16865],[33.62312,-7.16659],[33.62257,-7.16159],[33.62234,-7.16002],[33.62219,-7.15951],[33.62196,-7.15892],[33.62168,-7.15841],[33.62124,-7.15776],[33.6193,-7.15529],[33.61903,-7.15508],[33.61902,-7.15495],[33.61655,-7.15174],[33.61612,-7.15128],[33.61603,-7.15127],[33.61595,-7.1512],[33.61592,-7.15104],[33.61572,-7.15057],[33.61531,-7.14976],[33.61119,-7.13756],[33.61091,-7.13682],[33.61021,-7.13475],[33.60983,-7.13355],[33.60955,-7.1333],[33.60956,-7.13318],[33.60963,-7.13313],[33.60981,-7.13274],[33.60983,-7.13262],[33.61157,-7.12793],[33.61179,-7.1273],[33.61191,-7.12675],[33.61193,-7.12643],[33.61191,-7.12591],[33.61149,-7.12389],[33.61142,-7.12364],[33.61136,-7.12356],[33.61138,-7.12345],[33.61136,-7.12317],[33.61119,-7.12241],[33.61113,-7.12196],[33.61108,-7.12102],[33.61113,-7.12036],[33.61109,-7.12026],[33.61109,-7.12015],[33.61115,-7.12002],[33.61125,-7.11995],[33.61135,-7.11994],[33.61142,-7.11997],[33.61153,-7.12012],[33.6129,-7.12103],[33.61581,-7.12309],[33.61774,-7.12438],[33.61922,-7.12544],[33.61942,-7.12556],[33.61953,-7.12557],[33.61957,-7.12566],[33.61956,-7.12572],[33.61972,-7.12597],[33.62793,-7.13312],[33.62821,-7.13327],[33.62827,-7.13325],[33.62834,-7.1333],[33.62834,-7.13343],[33.62811,-7.13357],[33.6277,-7.13447],[33.62483,-7.1403],[33.62313,-7.13913],[33.62426,-7.13683]],"back":[[33.6958,-7.38796],[33.696,-7.38762],[33.69612,-7.38768],[33.6973,-7.38556],[33.69802,-7.38419],[33.70039,-7.37941],[33.70113,-7.37778],[33.70221,-7.37527],[33.70315,-7.37285],[33.70324,-7.37228],[33.70321,-7.37224],[33.70318,-7.37206],[33.70322,-7.3719],[33.70328,-7.37179],[33.70344,-7.37169],[33.7036,-7.37152],[33.70375,-7.37127],[33.70388,-7.37097],[33.70522,-7.3676],[33.70678,-7.36346],[33.70684,-7.36311],[33.70678,-7.36268],[33.70542,-7.36021],[33.70528,-7.35988],[33.70515,-7.35948],[33.70493,-7.35814],[33.70489,-7.358],[33.70475,-7.35774],[33.70474,-7.35755],[33.70478,-7.35745],[33.70486,-7.35737],[33.70494,-7.35736],[33.70553,-7.35626],[33.70636,-7.35502],[33.70726,-7.35354],[33.70763,-7.35286],[33.70896,-7.35012],[33.70903,-7.34989],[33.709,-7.34982],[33.70901,-7.34972],[33.7091,-7.3496],[33.70924,-7.34953],[33.70937,-7.34931],[33.71307,-7.34167],[33.71375,-7.3404],[33.71407,-7.33963],[33.71468,-7.33846],[33.71512,-7.33748],[33.71529,-7.33695],[33.71549,-7.3365],[33.71592,-7.33567],[33.71615,-7.33531],[33.7165,-7.33487],[33.71654,-7.33473],[33.71692,-7.33422],[33.717,-7.33394],[33.71697,-7.33379],[33.7169,-7.33359],[33.71641,-7.33308],[33.7146,-7.33137],[33.7137,-7.33061],[33.71249,-7.32979],[33.7121,-7.32963],[33.71198,-7.32965],[33.7119,-7.32961],[33.71183,-7.32949],[33.71184,-7.32936],[33.71175,-7.32922],[33.71131,-7.32869],[33.71027,-7.32728],[33.70991,-7.32686],[33.70924,-7.32627],[33.70727,-7.32484],[33.70682,-7.32443],[33.70647,-7.32403],[33.70529,-7.32246],[33.70246,-7.31937],[33.70107,-7.31766],[33.70072,-7.31729],[33.70019,-7.31687],[33.70009,-7.31686],[33.70003,-7.31681],[33.69998,-7.3167],[33.69998,-7.31663],[33.6997,-7.31618],[33.69722,-7.31323],[33.69691,-7.31292],[33.69649,-7.31258],[33.69515,-7.31179],[33.69478,-7.31152],[33.69448,-7.31124],[33.69408,-7.31077],[33.6926,-7.3085],[33.69239,-7.30813],[33.69204,-7.30731],[33.69167,-7.30607],[33.69144,-7.30542],[33.69118,-7.30487],[33.68703,-7.29825],[33.6867,-7.29754],[33.68643,-7.29663],[33.68624,-7.29573],[33.68603,-7.29437],[33.68597,-7.29377],[33.68595,-7.29301],[33.68598,-7.29248],[33.68603,-7.29216],[33.68659,-7.28922],[33.68662,-7.28881],[33.68662,-7.28799],[33.68551,-7.27869],[33.68529,-7.27737],[33.68512,-7.27687],[33.68492,-7.2764],[33.68462,-7.27588],[33.67989,-7.2688],[33.6793,-7.26791],[33.67909,-7.26754],[33.67867,-7.2666],[33.67813,-7.26511],[33.67802,-7.26489],[33.6779,-7.26487],[33.6778,-7.26474],[33.67779,-7.26461],[33.67785,-7.26448],[33.67779,-7.26421],[33.67587,-7.25913],[33.67578,-7.25893],[33.67533,-7.2582],[33.67526,-7.25803],[33.67525,-7.25792],[33.67511,-7.25767],[33.67451,-7.25679],[33.67327,-7.25545],[33.67202,-7.25424],[33.67016,-7.25262],[33.67001,-7.25251],[33.66975,-7.2524],[33.66899,-7.25241],[33.66886,-7.25238],[33.66822,-7.25198],[33.66726,-7.25145],[33.66707,-7.25126],[33.66677,-7.25103],[33.66667,-7.25104],[33.66654,-7.25095],[33.66599,-7.25101],[33.66569,-7.25092],[33.66447,-7.25069],[33.66344,-7.25064],[33.66166,-7.25075],[33.65913,-7.25108],[33.65854,-7.25112],[33.65811,-7.25111],[33.65676,-7.25094],[33.65573,-7.25069],[33.6554,-7.25058],[33.65459,-7.25022],[33.6523,-7.24899],[33.64787,-7.24653],[33.64354,-7.24419],[33.64278,-7.24385],[33.64271,-7.24389],[33.6426,-7.24387],[33.64254,-7.24382],[33.64251,-7.24373],[33.64194,-7.24332],[33.63911,-7.24182],[33.63774,-7.24101],[33.63727,-7.24066],[33.63683,-7.24027],[33.63611,-7.23948],[33.63569,-7.23896],[33.63534,-7.23846],[33.63479,-7.23759],[33.63031,-7.22818],[33.63012,-7.22772],[33.62992,-7.22711],[33.62974,-7.22627],[33.62967,-7.22547],[33.62971,-7.22471],[33.62978,-7.22431],[33.63084,-7.22008],[33.63133,-7.21847],[33.63306,-7.21347],[33.63318,-7.21305],[33.63332,-7.21239],[33.63338,-7.2117],[33.63335,-7.21086],[33.63326,-7.21022],[33.63305,-7.20941],[33.6329,-7.20902],[33.62533,-7.19143],[33.62501,-7.19058],[33.62484,-7.18987],[33.62455,-7.1881],[33.6242,-7.18622],[33.62413,-7.18554],[33.62332,-7.16865],[33.62312,-7.16659],[33.62257,-7.16159],[33.62234,-7.16002],[33.62219,-7.15951],[33.62196,-7.15892],[33.62168,-7.15841],[33.62124,-7.15776],[33.6193,-7.15529],[33.61903,-7.15508],[33.61902,-7.15495],[33.61655,-7.15174],[33.61612,-7.15128],[33.61603,-7.15127],[33.61595,-7.1512],[33.61592,-7.15104],[33.61572,-7.15057],[33.61531,-7.14976],[33.61119,-7.13756],[33.61091,-7.13682],[33.61021,-7.13475],[33.60983,-7.13355],[33.60955,-7.1333],[33.60956,-7.13318],[33.60963,-7.13313],[33.60981,-7.13274],[33.60983,-7.13262],[33.61157,-7.12793],[33.61179,-7.1273],[33.61191,-7.12675],[33.61193,-7.12643],[33.61191,-7.12591],[33.61149,-7.12389],[33.61142,-7.12364],[33.61136,-7.12356],[33.61138,-7.12345],[33.61136,-7.12317],[33.61119,-7.12241],[33.61113,-7.12196],[33.61108,-7.12102],[33.61113,-7.12036],[33.61109,-7.12026],[33.61109,-7.12015],[33.61115,-7.12002],[33.61125,-7.11995],[33.61135,-7.11994],[33.61142,-7.11997],[33.61153,-7.12012],[33.6129,-7.12103],[33.61581,-7.12309],[33.61774,-7.12438],[33.61922,-7.12544],[33.61942,-7.12556],[33.61953,-7.12557],[33.61957,-7.12566],[33.61956,-7.12572],[33.61972,-7.12597],[33.62793,-7.13312],[33.62821,-7.13327],[33.62827,-7.13325],[33.62834,-7.1333],[33.62834,-7.13343],[33.62811,-7.13357],[33.6269,-7.1361],[33.6256,-7.13515],[33.62535,-7.13501],[33.62526,-7.13499],[33.62515,-7.13502],[33.6242,-7.13695]]},"L2":{"main":[[33.6959,-7.38823],[33.69578,-7.38847],[33.69529,-7.38925],[33.69443,-7.39052],[33.69435,-7.39066],[33.69434,-7.3908],[33.69428,-7.39083],[33.69422,-7.39081],[33.69419,-7.39068],[33.69424,-7.39062],[33.69428,-7.39062],[33.69537,-7.38901],[33.69572,-7.38842],[33.6973,-7.38556],[33.69802,-7.38419],[33.70039,-7.37941],[33.70113,-7.37778],[33.70221,-7.37527],[33.70315,-7.37285],[33.70324,-7.37228],[33.70321,-7.37224],[33.70318,-7.37206],[33.70322,-7.3719],[33.70328,-7.37179],[33.70344,-7.37169],[33.7036,-7.37152],[33.70375,-7.37127],[33.70522,-7.3676],[33.70678,-7.36346],[33.70683,-7.36323],[33.70683,-7.36292],[33.70692,-7.3628],[33.70701,-7.36276],[33.70707,-7.36277],[33.70721,-7.36249],[33.70831,-7.35994],[33.71028,-7.35517],[33.71117,-7.35361],[33.71127,-7.35336],[33.71202,-7.35045],[33.7129,-7.34748],[33.7133,-7.34673],[33.71404,-7.34552],[33.71584,-7.34238],[33.71607,-7.34204],[33.71662,-7.34142],[33.7174,-7.34036],[33.71776,-7.33993],[33.71797,-7.33979],[33.71831,-7.33975],[33.71847,-7.33985],[33.71909,-7.34009],[33.71936,-7.34008],[33.71956,-7.33998],[33.7197,-7.33984],[33.71987,-7.33955],[33.71989,-7.33945],[33.72037,-7.33841],[33.72051,-7.33802],[33.72051,-7.33791],[33.72056,-7.33785],[33.72064,-7.33784],[33.72084,-7.33771],[33.72144,-7.33703],[33.72601,-7.3343],[33.72627,-7.33398],[33.72666,-7.33378],[33.72817,-7.33204],[33.72927,-7.33089],[33.72941,-7.33067],[33.72943,-7.33053],[33.72949,-7.33049],[33.72954,-7.3305],[33.72975,-7.33032],[33.72997,-7.33007],[33.73024,-7.32965],[33.73293,-7.32381],[33.73399,-7.32213],[33.73417,-7.32177],[33.73449,-7.32088],[33.73445,-7.3208],[33.73446,-7.3207],[33.73453,-7.3206],[33.73462,-7.32058],[33.73491,-7.31997],[33.73507,-7.31976],[33.73586,-7.31776],[33.73637,-7.31624],[33.73667,-7.31561],[33.73838,-7.31334],[33.74037,-7.31079],[33.74091,-7.30997],[33.7417,-7.30864],[33.7422,-7.30796],[33.74377,-7.306],[33.74493,-7.30425],[33.74872,-7.3001],[33.74884,-7.2999],[33.74891,-7.29967],[33.74923,-7.29947],[33.74984,-7.2987],[33.74998,-7.29843],[33.7507,-7.29666],[33.75194,-7.29402],[33.75207,-7.29365],[33.75223,-7.29292],[33.75279,-7.28842],[33.75289,-7.28801],[33.75302,-7.2877],[33.75483,-7.28429],[33.75638,-7.28194],[33.7596,-7.27573],[33.75975,-7.27539],[33.75982,-7.27509],[33.76009,-7.27432],[33.76065,-7.2729],[33.761,-7.27215],[33.76164,-7.27107],[33.76246,-7.26956],[33.76258,-7.26916],[33.76263,-7.26872],[33.76258,-7.26743],[33.76259,-7.26627],[33.76268,-7.26577],[33.7628,-7.26539],[33.76299,-7.26495],[33.7633,-7.26445],[33.76722,-7.25871],[33.76763,-7.25807],[33.76855,-7.25644],[33.77245,-7.24847],[33.77268,-7.24806],[33.77286,-7.24778],[33.77644,-7.24327],[33.77683,-7.24275],[33.77844,-7.24039],[33.78081,-7.2373],[33.78109,-7.23688],[33.78589,-7.2287],[33.78643,-7.22773],[33.78776,-7.22495],[33.7882,-7.22388],[33.78821,-7.22378],[33.78818,-7.22368],[33.78819,-7.2236],[33.78788,-7.22343],[33.78777,-7.22331],[33.7874,-7.22304],[33.78693,-7.22256],[33.78669,-7.22223],[33.7863,-7.22146],[33.78611,-7.2209],[33.78598,-7.22013],[33.78596,-7.21938],[33.78598,-7.21906],[33.78608,-7.21843],[33.7902,-7.20484],[33.79091,-7.20278],[33.79104,-7.2022],[33.79102,-7.20204],[33.79123,-7.2017],[33.79139,-7.20123],[33.7919,-7.1993],[33.79656,-7.18407],[33.79688,-7.18264],[33.79694,-7.18216],[33.79783,-7.17745],[33.79798,-7.17694],[33.79811,-7.17662],[33.79834,-7.1762],[33.79858,-7.17585],[33.79883,-7.17556],[33.79924,-7.17518],[33.79971,-7.17488],[33.80027,-7.17468],[33.80101,-7.17454],[33.80107,-7.17446],[33.80117,-7.17443],[33.80131,-7.1745],[33.80179,-7.17454],[33.80259,-7.17447],[33.80296,-7.17437],[33.80339,-7.17419],[33.80377,-7.17394],[33.80432,-7.17341],[33.80469,-7.17288],[33.80584,-7.17065],[33.80735,-7.16698],[33.80756,-7.16632],[33.80762,-7.16603],[33.80813,-7.16203],[33.80839,-7.1598],[33.80828,-7.15964],[33.80829,-7.15946],[33.80794,-7.15918],[33.80761,-7.159],[33.80746,-7.15897],[33.80356,-7.15897],[33.80296,-7.1591],[33.80241,-7.15929],[33.80236,-7.15942],[33.80227,-7.15947],[33.80217,-7.15945],[33.8021,-7.15935],[33.80175,-7.15935],[33.80069,-7.15948],[33.79918,-7.15972],[33.79878,-7.15975],[33.79829,-7.15972],[33.79465,-7.1593],[33.79374,-7.15923],[33.79337,-7.15918],[33.79232,-7.15893],[33.79173,-7.15885],[33.79107,-7.15883],[33.79025,-7.15886],[33.7901,-7.15891],[33.78991,-7.15891],[33.78962,-7.15938],[33.78905,-7.16071],[33.78905,-7.16082],[33.78898,-7.16099],[33.78899,-7.16108],[33.78891,-7.16113],[33.78886,-7.16109],[33.78885,-7.16102],[33.78819,-7.16066],[33.78532,-7.15877],[33.78497,-7.15856],[33.78423,-7.15824],[33.7838,-7.15817],[33.78068,-7.15794],[33.77908,-7.15769],[33.77873,-7.15778],[33.7786,-7.15785],[33.77821,-7.15759],[33.77781,-7.15747],[33.77684,-7.15698],[33.77656,-7.15692],[33.77449,-7.15709],[33.77418,-7.15722],[33.7741,-7.1573],[33.77401,-7.1573],[33.77394,-7.15724],[33.77361,-7.15712],[33.77251,-7.15705],[33.77208,-7.15709],[33.77199,-7.15716],[33.77191,-7.15716],[33.77147,-7.1569],[33.76935,-7.15668],[33.76468,-7.1561],[33.7646,-7.15613],[33.76429,-7.15614],[33.76424,-7.15621],[33.76412,-7.15623],[33.76405,-7.15618],[33.76402,-7.15611],[33.76369,-7.15597],[33.76263,-7.15589],[33.76163,-7.15572],[33.76121,-7.15569],[33.76086,-7.15582],[33.76071,-7.15576],[33.76043,-7.15546],[33.76008,-7.15531],[33.75823,-7.15481],[33.7578,-7.15477],[33.75775,-7.15483],[33.75766,-7.15485],[33.75758,-7.15482],[33.75752,-7.15473],[33.75708,-7.15455],[33.75596,-7.15432]]},"L3":{"main":[[33.69589,-7.38825],[33.69529,-7.38925],[33.69443,-7.39052],[33.69435,-7.39066],[33.69434,-7.3908],[33.69428,-7.39083],[33.69422,-7.39081],[33.69419,-7.39076],[33.6942,-7.39066],[33.69428,-7.39062],[33.69537,-7.38901],[33.6973,-7.38556],[33.69834,-7.38356],[33.70039,-7.37941],[33.70113,-7.37778],[33.70221,-7.37527],[33.70315,-7.37285],[33.70324,-7.37228],[33.70321,-7.37224],[33.70318,-7.37206],[33.70322,-7.3719],[33.70328,-7.37179],[33.70344,-7.37169],[33.7036,-7.37152],[33.70375,-7.37127],[33.70388,-7.37097],[33.70522,-7.3676],[33.70678,-7.36346],[33.70684,-7.36311],[33.70678,-7.36268],[33.70542,-7.36021],[33.70528,-7.35988],[33.70515,-7.35948],[33.70493,-7.35814],[33.70489,-7.358],[33.70475,-7.35774],[33.70474,-7.35755],[33.70478,-7.35745],[33.70486,-7.35737],[33.70494,-7.35736],[33.70553,-7.35626],[33.70636,-7.35502],[33.70726,-7.35354],[33.70763,-7.35286],[33.70896,-7.35012],[33.70903,-7.34989],[33.709,-7.34982],[33.70901,-7.34972],[33.7091,-7.3496],[33.70924,-7.34953],[33.70937,-7.34931],[33.71307,-7.34167],[33.71375,-7.3404],[33.71407,-7.33963],[33.71468,-7.33846],[33.71512,-7.33748],[33.71529,-7.33695],[33.71549,-7.3365],[33.71592,-7.33567],[33.71615,-7.33531],[33.7165,-7.33487],[33.71654,-7.33473],[33.71687,-7.3343],[33.71698,-7.33406],[33.71699,-7.33387],[33.7169,-7.33359],[33.71632,-7.33299],[33.7146,-7.33137],[33.7137,-7.33061],[33.71266,-7.3299],[33.71249,-7.32979],[33.71218,-7.32966],[33.7121,-7.32963],[33.71198,-7.32965],[33.7119,-7.32961],[33.71183,-7.32949],[33.71184,-7.32936],[33.71166,-7.3291],[33.71131,-7.32869],[33.71027,-7.32728],[33.70991,-7.32686],[33.70965,-7.32661],[33.70817,-7.32547],[33.70727,-7.32484],[33.70682,-7.32443],[33.70647,-7.32403],[33.70529,-7.32246],[33.70246,-7.31937],[33.70107,-7.31766],[33.70072,-7.31729],[33.70019,-7.31687],[33.70009,-7.31686],[33.70003,-7.31681],[33.69998,-7.3167],[33.69998,-7.3166],[33.70002,-7.31651],[33.70013,-7.31645],[33.7004,-7.31588],[33.70118,-7.3135],[33.70685,-7.29683],[33.7087,-7.29129],[33.71167,-7.28266],[33.71519,-7.27217],[33.71911,-7.26064],[33.71986,-7.25851],[33.72007,-7.25808],[33.72041,-7.25755],[33.7219,-7.25582],[33.72415,-7.25331],[33.72455,-7.25275],[33.72468,-7.25242],[33.72485,-7.2515],[33.7251,-7.24907],[33.72533,-7.24749],[33.72546,-7.24702],[33.7257,-7.24642],[33.72618,-7.24556],[33.7265,-7.24515],[33.73026,-7.24099],[33.74228,-7.22786],[33.74874,-7.22075],[33.74929,-7.22023],[33.7498,-7.21987],[33.75029,-7.21963],[33.7508,-7.21946],[33.75424,-7.21875],[33.75645,-7.21835],[33.75675,-7.21828],[33.75726,-7.21809],[33.75749,-7.21797],[33.75797,-7.21762],[33.75839,-7.21721],[33.75962,-7.21579],[33.76044,-7.21474],[33.76076,-7.21425],[33.76112,-7.21361],[33.76219,-7.21161],[33.76465,-7.20717],[33.7784,-7.18192],[33.77885,-7.18125],[33.78133,-7.1785],[33.78168,-7.17793],[33.7857,-7.1685],[33.78689,-7.16577],[33.78699,-7.1654],[33.78699,-7.16528],[33.78707,-7.16523],[33.78724,-7.16496],[33.78877,-7.1614],[33.78886,-7.16109],[33.78885,-7.16102],[33.78819,-7.16066],[33.78532,-7.15877],[33.78497,-7.15856],[33.78423,-7.15824],[33.7838,-7.15817],[33.78068,-7.15794],[33.77908,-7.15769],[33.77873,-7.15778],[33.7786,-7.15785],[33.77821,-7.15759],[33.77781,-7.15747],[33.77694,-7.15702],[33.77656,-7.15692],[33.77449,-7.15709],[33.77418,-7.15722],[33.7741,-7.1573],[33.77401,-7.1573],[33.77394,-7.15724],[33.77361,-7.15712],[33.77251,-7.15705],[33.77208,-7.15709],[33.77199,-7.15716],[33.77191,-7.15716],[33.77147,-7.1569],[33.76935,-7.15668],[33.76479,-7.15611],[33.76429,-7.15614],[33.76424,-7.15621],[33.76412,-7.15623],[33.76405,-7.15618],[33.76402,-7.15611],[33.76369,-7.15597],[33.76263,-7.15589],[33.76163,-7.15572],[33.76121,-7.15569],[33.76086,-7.15582],[33.76071,-7.15576],[33.76043,-7.15546],[33.76034,-7.15551],[33.76023,-7.1555],[33.7581,-7.15493]]},"L4":{"main":[[33.60161,-7.10551],[33.60194,-7.10504],[33.60216,-7.10483],[33.60419,-7.10695],[33.60444,-7.10726],[33.60466,-7.10769],[33.60492,-7.10837],[33.60887,-7.11712],[33.60923,-7.11775],[33.61056,-7.11942],[33.61123,-7.1199],[33.61142,-7.11997],[33.61153,-7.12012],[33.61207,-7.1205],[33.6129,-7.12103],[33.61356,-7.12152],[33.61774,-7.12438],[33.61922,-7.12544],[33.61942,-7.12556],[33.61953,-7.12557],[33.61957,-7.12566],[33.61956,-7.12572],[33.61972,-7.12597],[33.62793,-7.13312],[33.62821,-7.13327],[33.6283,-7.13326],[33.62862,-7.13364],[33.62981,-7.13467],[33.63246,-7.13667],[33.63317,-7.13733],[33.63345,-7.13772],[33.63364,-7.13809],[33.63384,-7.13867],[33.63423,-7.14072],[33.63432,-7.14109],[33.63445,-7.14146],[33.63476,-7.14197],[33.63518,-7.14241],[33.63537,-7.14254],[33.63648,-7.143],[33.63693,-7.14315],[33.63872,-7.14343],[33.64061,-7.14364],[33.64109,-7.14372],[33.64122,-7.14377],[33.64157,-7.14396],[33.64172,-7.14408],[33.64349,-7.14573],[33.64367,-7.14586],[33.64625,-7.14716],[33.64745,-7.14771],[33.64802,-7.14787],[33.65153,-7.14858],[33.65176,-7.1486],[33.65308,-7.14847],[33.65347,-7.14852],[33.65389,-7.14865],[33.65483,-7.14918],[33.65512,-7.14923],[33.65518,-7.14918],[33.65527,-7.14918],[33.65536,-7.14927],[33.6556,-7.14939],[33.66287,-7.15083],[33.66499,-7.1513],[33.66884,-7.15252],[33.66912,-7.15258],[33.6698,-7.15255],[33.67581,-7.1515],[33.67614,-7.15147],[33.67686,-7.15149],[33.68595,-7.15142],[33.69089,-7.1512],[33.69155,-7.15121],[33.69281,-7.15133],[33.69665,-7.15158],[33.69674,-7.15149],[33.69681,-7.15149],[33.6969,-7.15158],[33.69746,-7.15167],[33.69798,-7.15169],[33.69861,-7.1516],[33.70207,-7.15092],[33.70284,-7.15071],[33.70909,-7.14805],[33.70948,-7.14791],[33.70969,-7.14785],[33.71023,-7.14778],[33.71187,-7.1477],[33.71222,-7.14773],[33.72768,-7.15113],[33.72801,-7.15116],[33.72806,-7.15109],[33.72815,-7.15106],[33.72823,-7.15109],[33.72829,-7.15119],[33.72854,-7.1513],[33.73513,-7.15261],[33.73547,-7.15261],[33.73574,-7.15252],[33.73594,-7.15242],[33.7377,-7.15129],[33.73804,-7.15117],[33.7383,-7.15112],[33.73858,-7.15111],[33.74696,-7.15179],[33.74873,-7.15226],[33.74954,-7.15243],[33.75105,-7.15282],[33.7512,-7.15282],[33.75126,-7.15276],[33.75136,-7.15276],[33.75145,-7.15287],[33.75158,-7.15293],[33.75226,-7.15317],[33.75505,-7.15393],[33.75542,-7.15398],[33.75566,-7.1539],[33.75576,-7.15391],[33.75585,-7.154],[33.75587,-7.15407],[33.75618,-7.15424],[33.75722,-7.1545],[33.75747,-7.15452],[33.75771,-7.15448],[33.75781,-7.15457],[33.75823,-7.15481],[33.76008,-7.15531],[33.76044,-7.15535],[33.76083,-7.15521],[33.76093,-7.15522],[33.76099,-7.15525],[33.76113,-7.15544],[33.76123,-7.15552],[33.76163,-7.15572],[33.76263,-7.15589],[33.76369,-7.15597],[33.76404,-7.15597],[33.76412,-7.1559],[33.76418,-7.1559],[33.76429,-7.156],[33.76468,-7.1561],[33.76935,-7.15668],[33.77147,-7.1569],[33.77195,-7.15677],[33.77251,-7.15705],[33.77361,-7.15712],[33.77393,-7.15701],[33.77397,-7.15695],[33.77403,-7.15693],[33.77449,-7.15709],[33.77656,-7.15692],[33.77684,-7.15698],[33.77799,-7.15754],[33.77821,-7.15759],[33.7785,-7.15753],[33.77855,-7.15748],[33.77863,-7.15747],[33.77874,-7.15756],[33.77908,-7.15769],[33.77965,-7.15776],[33.78035,-7.1579],[33.78196,-7.15805],[33.7838,-7.15817],[33.78423,-7.15824],[33.78504,-7.1583],[33.78977,-7.15882],[33.78981,-7.15875],[33.78986,-7.15874],[33.78993,-7.1588],[33.79016,-7.15882],[33.79025,-7.15886],[33.79107,-7.15883],[33.79173,-7.15885],[33.79232,-7.15893],[33.79337,-7.15918],[33.79374,-7.15923],[33.79465,-7.1593],[33.79829,-7.15972],[33.79878,-7.15975],[33.79918,-7.15972],[33.80069,-7.15948],[33.80175,-7.15935],[33.80208,-7.15924],[33.80212,-7.15914],[33.80221,-7.15907],[33.80233,-7.15909],[33.8024,-7.15918],[33.80279,-7.15916],[33.80338,-7.15899],[33.80356,-7.15897],[33.80746,-7.15897],[33.80761,-7.159],[33.80794,-7.15918],[33.80821,-7.15925],[33.80836,-7.15934],[33.80846,-7.15929],[33.8086,-7.15932],[33.8087,-7.15944],[33.80871,-7.15962],[33.81008,-7.16034],[33.81269,-7.16164],[33.81278,-7.16162],[33.81288,-7.16171],[33.81531,-7.16174],[33.81535,-7.16167],[33.81545,-7.16165],[33.81553,-7.16172],[33.81555,-7.16183],[33.81552,-7.16191],[33.81544,-7.16196],[33.81534,-7.16193],[33.81531,-7.16187],[33.81287,-7.16186],[33.8128,-7.16194],[33.81271,-7.16194],[33.81264,-7.16188],[33.81262,-7.16178],[33.81242,-7.16164],[33.81123,-7.16107],[33.80867,-7.15973],[33.80856,-7.15982],[33.80839,-7.1598],[33.80828,-7.15964],[33.80827,-7.15951],[33.80836,-7.15934],[33.80849,-7.15929],[33.81029,-7.15563],[33.81041,-7.15527],[33.81163,-7.15075],[33.81181,-7.15021],[33.81238,-7.14896],[33.81271,-7.14832],[33.81296,-7.14796],[33.81315,-7.14774],[33.81504,-7.14588],[33.81536,-7.14546],[33.81569,-7.14489],[33.81602,-7.14417],[33.82036,-7.13325],[33.82048,-7.13289],[33.82061,-7.13229],[33.82066,-7.13171],[33.82151,-7.12592],[33.82152,-7.12544],[33.82138,-7.12292],[33.82127,-7.11909],[33.8212,-7.11878],[33.82078,-7.11853],[33.81974,-7.118],[33.81929,-7.11763],[33.81904,-7.11751],[33.81894,-7.11753],[33.81888,-7.1175],[33.81883,-7.1174],[33.81883,-7.11731],[33.81864,-7.11707],[33.81829,-7.11689],[33.81281,-7.11464],[33.81266,-7.11462],[33.81247,-7.11467],[33.81231,-7.11477],[33.81217,-7.11495],[33.81202,-7.11536],[33.81186,-7.11554],[33.81162,-7.11566],[33.81162,-7.11583],[33.81167,-7.11606],[33.81187,-7.1167],[33.81189,-7.11703],[33.81184,-7.11732],[33.81057,-7.12136],[33.81028,-7.1221],[33.8097,-7.12318],[33.80948,-7.12367],[33.80852,-7.12534],[33.79885,-7.14323],[33.79878,-7.1435],[33.79872,-7.14353],[33.79861,-7.14367],[33.79725,-7.14619],[33.79711,-7.14654],[33.79703,-7.14651],[33.79692,-7.14626],[33.7965,-7.1457],[33.79512,-7.14336],[33.79491,-7.14291],[33.79457,-7.14244],[33.79457,-7.14235],[33.79463,-7.14229],[33.79432,-7.13959],[33.79392,-7.13791],[33.79386,-7.13745],[33.79332,-7.13498]]},"L5":{"main":[[33.66756,-7.07048],[33.66697,-7.07142],[33.66632,-7.0723],[33.6658,-7.07314],[33.66583,-7.07314],[33.66533,-7.0731],[33.66506,-7.07317],[33.66486,-7.07331],[33.66381,-7.07506],[33.66336,-7.07566],[33.65866,-7.08089],[33.65846,-7.08109],[33.65816,-7.08132],[33.65771,-7.08149],[33.65572,-7.08173],[33.65359,-7.08193],[33.65285,-7.08202],[33.65239,-7.08212],[33.6519,-7.0823],[33.65124,-7.0826],[33.64388,-7.086],[33.64338,-7.08625],[33.64304,-7.08646],[33.64265,-7.08678],[33.63972,-7.08953],[33.63922,-7.09002],[33.63887,-7.09042],[33.63766,-7.09201],[33.63378,-7.0973],[33.6334,-7.0978],[33.6331,-7.0981],[33.62222,-7.10713],[33.62191,-7.10741],[33.62114,-7.10823],[33.621,-7.10843],[33.61677,-7.11305],[33.61433,-7.11602],[33.61393,-7.11659],[33.61298,-7.11831],[33.61215,-7.11914],[33.61205,-7.11922],[33.61196,-7.11924],[33.61182,-7.11951],[33.61161,-7.12003],[33.61152,-7.1201],[33.61153,-7.12024],[33.61148,-7.12038],[33.61136,-7.12047],[33.61121,-7.12045],[33.61113,-7.12036],[33.61109,-7.12022],[33.61093,-7.12003],[33.61056,-7.11942],[33.60923,-7.11775],[33.60887,-7.11712],[33.60767,-7.11441],[33.60492,-7.10837],[33.60466,-7.10769],[33.60444,-7.10726],[33.60419,-7.10695],[33.60338,-7.1061],[33.59878,-7.10136],[33.59851,-7.10096],[33.59832,-7.10053],[33.59817,-7.09985],[33.59656,-7.09112],[33.59644,-7.09069],[33.59626,-7.09025],[33.59609,-7.08994],[33.58855,-7.07835],[33.58586,-7.07416],[33.58508,-7.07271],[33.5796,-7.0621],[33.57922,-7.06157],[33.55713,-7.0344],[33.55669,-7.03378],[33.55648,-7.03334],[33.55638,-7.03304],[33.55629,-7.03259],[33.5557,-7.02544],[33.55554,-7.02461],[33.55534,-7.02412],[33.55498,-7.02357],[33.54817,-7.01438],[33.54777,-7.01373],[33.53895,-6.99626],[33.53866,-6.99552],[33.53776,-6.99288],[33.53746,-6.9921],[33.53703,-6.99078],[33.53674,-6.99005],[33.53626,-6.98866],[33.53598,-6.98807],[33.53462,-6.98562]]},"L6":{"main":[[33.60933,-7.11787],[33.61056,-7.11942],[33.61123,-7.1199],[33.61142,-7.11997],[33.61153,-7.12012],[33.6115,-7.12034],[33.6114,-7.12045],[33.61109,-7.12117],[33.6111,-7.12162],[33.61119,-7.12241],[33.61136,-7.12317],[33.61147,-7.1234],[33.61152,-7.12341],[33.61157,-7.12349],[33.61156,-7.12359],[33.61151,-7.12364],[33.61149,-7.12389],[33.61191,-7.12591],[33.61193,-7.12618],[33.61191,-7.12675],[33.61179,-7.1273],[33.61099,-7.12953],[33.60983,-7.13262],[33.60976,-7.13332],[33.60943,-7.13358],[33.60803,-7.13574],[33.60261,-7.14386],[33.59425,-7.1526],[33.59146,-7.15554],[33.59059,-7.1565],[33.58859,-7.15858],[33.5871,-7.1603],[33.58636,-7.1612],[33.58613,-7.16143],[33.58584,-7.16164],[33.5856,-7.16176],[33.58506,-7.16191],[33.58468,-7.16191],[33.58362,-7.16175],[33.58324,-7.16174],[33.58218,-7.16188],[33.58179,-7.1619],[33.58077,-7.16187],[33.58046,-7.16193],[33.58004,-7.16211],[33.57891,-7.16299],[33.5786,-7.16319],[33.57724,-7.16381],[33.5761,-7.16428],[33.57572,-7.16453],[33.57555,-7.16468],[33.57523,-7.16515],[33.5751,-7.1655],[33.57505,-7.16572],[33.57501,-7.16613],[33.57497,-7.16731],[33.5749,-7.16774],[33.57479,-7.16811],[33.57453,-7.16875],[33.57363,-7.17074],[33.57258,-7.17283],[33.57241,-7.17309],[33.57208,-7.17345],[33.57153,-7.17386],[33.57133,-7.17397],[33.57087,-7.17411],[33.57033,-7.17434],[33.5701,-7.17446],[33.56965,-7.1748],[33.56612,-7.17817],[33.56298,-7.18122],[33.56251,-7.18185],[33.56235,-7.18225],[33.56218,-7.18281],[33.5619,-7.1847],[33.56177,-7.18531],[33.56061,-7.18855],[33.56051,-7.18892],[33.56045,-7.1894],[33.56041,-7.19112],[33.56036,-7.19164],[33.5603,-7.19208],[33.56011,-7.19292],[33.55969,-7.19406],[33.55943,-7.19456],[33.55889,-7.19541],[33.55861,-7.19577],[33.55792,-7.1964],[33.55661,-7.19727],[33.55627,-7.19741],[33.55604,-7.19745],[33.5557,-7.19744],[33.55483,-7.1973],[33.55337,-7.19735],[33.55283,-7.19744],[33.55254,-7.19758],[33.55239,-7.19769],[33.55194,-7.19815],[33.55094,-7.19945],[33.55035,-7.20016],[33.54905,-7.20136],[33.54861,-7.20191],[33.54831,-7.20235],[33.54744,-7.2039],[33.5473,-7.20422],[33.5474,-7.20433],[33.54741,-7.20445],[33.54735,-7.20457],[33.54722,-7.20461],[33.54719,-7.20511],[33.54721,-7.20538],[33.54723,-7.20558],[33.54734,-7.20603],[33.54848,-7.20873],[33.54905,-7.21024],[33.55034,-7.21445],[33.55047,-7.21499],[33.55062,-7.21596],[33.55066,-7.21677],[33.55063,-7.21752],[33.55056,-7.21808],[33.54847,-7.22805],[33.5484,-7.22856],[33.54837,-7.22921],[33.5484,-7.22975],[33.54849,-7.23035],[33.54886,-7.23191],[33.55245,-7.2459],[33.55269,-7.24719],[33.55487,-7.27319],[33.55485,-7.27551],[33.55475,-7.2791],[33.55475,-7.27961],[33.55483,-7.28023],[33.55496,-7.28073],[33.55517,-7.28118],[33.55766,-7.28621],[33.55928,-7.28941],[33.5595,-7.28977],[33.55972,-7.29006],[33.55997,-7.2903],[33.56039,-7.29063],[33.5607,-7.29097],[33.56108,-7.29159],[33.56132,-7.29224],[33.56179,-7.29459],[33.56195,-7.29524],[33.5623,-7.29612],[33.56907,-7.30878],[33.56922,-7.30931],[33.56926,-7.30969],[33.56929,-7.3152],[33.56932,-7.31579],[33.56958,-7.31745],[33.56965,-7.31807]]},"L7":{"main":[[33.58121,-7.11271],[33.58217,-7.11381],[33.5844,-7.11571],[33.585,-7.11629],[33.58778,-7.11837],[33.58944,-7.11939],[33.59025,-7.11994],[33.59144,-7.12064],[33.59213,-7.1192],[33.59182,-7.11893],[33.59145,-7.11851],[33.59124,-7.1182],[33.59102,-7.11767],[33.59089,-7.11703],[33.59083,-7.11634],[33.59088,-7.11579],[33.59102,-7.11529],[33.59125,-7.11487],[33.59159,-7.11438],[33.59187,-7.11404],[33.59265,-7.1136],[33.59291,-7.1135],[33.59261,-7.1116],[33.59262,-7.11103],[33.59273,-7.11056],[33.59288,-7.11014],[33.5931,-7.10981],[33.59354,-7.11009],[33.59357,-7.10999],[33.59464,-7.11063],[33.59472,-7.11054],[33.5948,-7.11051],[33.59494,-7.11053],[33.59502,-7.11061],[33.59506,-7.11073],[33.59502,-7.11106],[33.59534,-7.11126],[33.59604,-7.1116],[33.59644,-7.11185],[33.59649,-7.1118],[33.59658,-7.11181],[33.59663,-7.11187],[33.59664,-7.11198],[33.59705,-7.11225],[33.59728,-7.11234],[33.59752,-7.11238],[33.59756,-7.11241],[33.5976,-7.11258],[33.59766,-7.11263],[33.59933,-7.11369],[33.59932,-7.11373],[33.59962,-7.11331],[33.59976,-7.11316],[33.59994,-7.11304],[33.60013,-7.11295],[33.6006,-7.11295],[33.60056,-7.11285],[33.60064,-7.10909],[33.60128,-7.10915],[33.60203,-7.10934],[33.60281,-7.10974],[33.6034,-7.1102],[33.60522,-7.11209],[33.60517,-7.11214],[33.60541,-7.11242],[33.60655,-7.11346],[33.60724,-7.11422],[33.60745,-7.11435],[33.60767,-7.11441],[33.60807,-7.11535],[33.60895,-7.11727],[33.60923,-7.11775],[33.61056,-7.11942],[33.61123,-7.1199],[33.61142,-7.11997],[33.61153,-7.12012],[33.61207,-7.1205],[33.6129,-7.12103],[33.61477,-7.12237],[33.61774,-7.12438],[33.61922,-7.12544],[33.61942,-7.12556],[33.61953,-7.12557],[33.61957,-7.12566],[33.61956,-7.12572],[33.61972,-7.12597],[33.6274,-7.13267],[33.62793,-7.13312],[33.62821,-7.13327],[33.6283,-7.13326],[33.62834,-7.1333],[33.62835,-7.13341],[33.62829,-7.13348],[33.62811,-7.13357],[33.6269,-7.1361],[33.62582,-7.1353],[33.62535,-7.13501],[33.62526,-7.13499],[33.62497,-7.13508],[33.62462,-7.13512],[33.62406,-7.13514],[33.62346,-7.13501],[33.6222,-7.13464],[33.62209,-7.13447],[33.62199,-7.13449],[33.62174,-7.13345],[33.61681,-7.13115],[33.61633,-7.1309],[33.61625,-7.13092],[33.61616,-7.13082],[33.61133,-7.12857],[33.61179,-7.1273],[33.61191,-7.12675],[33.61193,-7.12643],[33.61191,-7.12591],[33.61181,-7.12537],[33.61149,-7.12389],[33.61142,-7.12364],[33.61139,-7.12362],[33.61114,-7.12365],[33.6099,-7.12422],[33.60964,-7.12438],[33.60928,-7.12448],[33.60887,-7.12466],[33.6087,-7.1248],[33.6078,-7.1258],[33.60757,-7.12589],[33.6075,-7.12598],[33.60496,-7.12726],[33.60383,-7.12788],[33.60259,-7.12862],[33.60077,-7.1298],[33.60047,-7.12996],[33.59517,-7.1322],[33.59443,-7.13241],[33.59197,-7.1329],[33.58928,-7.13355],[33.58719,-7.13416],[33.58645,-7.13446],[33.58639,-7.13427],[33.58632,-7.13367],[33.58631,-7.13297]]}};
+  function installKmz() {
+    Object.keys(KMZ).forEach(l => {
+      const rt = map.querySelector('.rt[data-l="' + l + '"]'); if (!rt) return;
+      const ls = [...rt.querySelectorAll('.route-l')], gs = [...rt.querySelectorAll('.route-g')];
+      if (!ls.length) return;
+      const hasBack = !!KMZ[l].back, nk = hasBack ? 2 : 1;       // L1 : aller + retour ; L4, L6 : un seul tracé
+      const el = ls[0], g0 = gs[0] || null;
+      let back = null, g1 = null;
+      if (hasBack) {
+        back = ls[1] || null; g1 = gs[1] || null;
+        if (!back) { back = el.cloneNode(true); el.parentNode.insertBefore(back, el.nextSibling); }
+        if (!g1 && g0) { g1 = g0.cloneNode(true); g0.parentNode.insertBefore(g1, back); }
+      }
+      ls.slice(nk).forEach(e => e.remove()); gs.slice(nk).forEach(e => e.remove());
+      [el, back, g0, g1].forEach(e => { if (e && !orig.has(e)) orig.set(e, geomOf(e)); });
+      const items = [[el, g0, KMZ[l].main, true]]; if (hasBack) items.push([back, g1, KMZ[l].back, false]);
+      items.forEach(([e, h, ll, main]) => {
+        const i = snapped.findIndex(x => x.el === e); if (i >= 0) snapped.splice(i, 1);
+        snapped.push({ l, el: e, halos: h ? [h] : [], ll, pts: [], fix: true, main });
+      });
+    });
+    applySnap();
+  }
+  let snapCache = {}, snapRun = 0;
+  try { snapCache = JSON.parse(localStorage.getItem(SNAP_KEY) || '{}'); } catch (e) {}
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h; };
+  const isPoly = e => e.tagName.toLowerCase() === 'polyline';
+  const geomOf = e => (isPoly(e) ? e.getAttribute('points') : e.getAttribute('d')) || '';
+  const putGeom = (e, v) => e.setAttribute(isPoly(e) ? 'points' : 'd', v);
+  const toXY = (lat, lon) => {
+    const S = S0 * geo.s, my = Math.asinh(Math.tan(lat * Math.PI / 180));
+    return [(lon * Math.PI / 180 - LON0) * S + X0 + geo.x, (MY0 - my) * S + Y0 + geo.y];
+  };
+  function projectOn(pts, x, y) {
+    let bd = Infinity, bx = x, by = y;
+    for (let i = 1; i < pts.length; i++) {
+      const ax = pts[i - 1][0], ay = pts[i - 1][1], dx = pts[i][0] - ax, dy = pts[i][1] - ay, l2 = dx * dx + dy * dy;
+      let t = l2 ? ((x - ax) * dx + (y - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      const px = ax + t * dx, py = ay + t * dy, d = (px - x) ** 2 + (py - y) ** 2;
+      if (d < bd) { bd = d; bx = px; by = py; }
+    }
+    return { x: bx, y: by, d: Math.sqrt(bd) };
+  }
+  function snapTo(lines, x, y) {                   // point -> point le plus proche sur la ligne recalée
+    let best = null;
+    snapped.forEach(s => { if (!lines.includes(s.l) || s.pts.length < 2 || (!SNAP && !s.fix)) return; const r = projectOn(s.pts, x, y); r.fix = !!s.fix; if (!best || r.d < best.d) best = r; });
+    return best && best.d < (best.fix ? FIXTOL : MAXSNAP) ? best : { x, y };
+  }
+  function simplify(pts, tol) {                   // Douglas-Peucker
+    if (pts.length < 3) return pts;
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const st = [[0, pts.length - 1]];
+    while (st.length) {
+      const [a, b] = st.pop(); let md = 0, mi = -1;
+      for (let i = a + 1; i < b; i++) { const d = projectOn([pts[a], pts[b]], pts[i][0], pts[i][1]).d; if (d > md) { md = d; mi = i; } }
+      if (mi >= 0 && md > tol) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+    }
+    return pts.filter((_, i) => keep[i]);
+  }
+  function applySnap() {
+    for (const k in rcache) delete rcache[k];
+    snapped.forEach(s => {
+      s.pts = simplify(s.ll.map(q => toXY(q[0], q[1])), 0.06);
+      const v = s.pts.map(p => p[0].toFixed(2) + (isPoly(s.el) ? ',' : ' ') + p[1].toFixed(2));
+      const g = isPoly(s.el) ? v.join(' ') : 'M' + v.join('L');
+      putGeom(s.el, g); s.halos.forEach(h => putGeom(h, g));
+    });
+    map.querySelectorAll('.pl').forEach(p => {     // arrêts recollés sur leur ligne
+      if (p.dataset.t0 === undefined) p.dataset.t0 = p.dataset.t || '';
+      const m = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(p.dataset.t0);
+      if (!m) return;
+      const fx = fixOf(p);                          // arrêt replacé à la main (réglages) : position exacte, sans recollage
+      if (fx) { const q = toXY(fx.lat, fx.lon); p.dataset.t = 'translate(' + q[0].toFixed(2) + ' ' + q[1].toFixed(2) + ')'; return; }
+      const pls = (p.dataset.lines || '').split(' ').filter(Boolean);
+      const r = (SNAP || (pls.length && pls.every(l => KMZ[l]))) ? snapTo(pls, +m[1], +m[2]) : { x: +m[1], y: +m[2] };
+      p.dataset.t = 'translate(' + r.x.toFixed(2) + ' ' + r.y.toFixed(2) + ')';
+    });
+    rescale(true);
+  }
+  async function osrmMatch(ll) {
+    const c = ll.map(q => q[1].toFixed(5) + ',' + q[0].toFixed(5)).join(';');
+    const rad = ll.map(() => 70).join(';');
+    const u = 'https://router.project-osrm.org/match/v1/driving/' + c + '?geometries=geojson&overview=full&gaps=ignore&tidy=true&radiuses=' + rad;
+    for (let a = 0; a < 3; a++) {
+      try {
+        const r = await fetch(u);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json();
+        if (j.code !== 'Ok' || !j.matchings || !j.matchings.length) throw new Error(j.code || 'vide');
+        const out = [];
+        j.matchings.forEach(m => m.geometry.coordinates.forEach(k => out.push([k[1], k[0]])));
+        return out;
+      } catch (e) { if (a === 2) throw e; await sleep(2500); }
+    }
+  }
+  async function snapRoutes(force) {
+    if (!SNAP) return;
+    const run = ++snapRun, sn = $('#sn') || {};
+    if (force) { orig.forEach((v, e) => putGeom(e, v)); snapped.length = 0; snapCache = {}; try { localStorage.removeItem(SNAP_KEY); } catch (e) {} applySnap(); }
+    const els = [...map.querySelectorAll('.rt .route-l')];
+    let partial = false;
+    for (let i = 0; i < els.length; i++) {
+      if (run !== snapRun) return;
+      const el = els[i], rt = el.closest('.rt'), l = rt.dataset.l;
+      const ls = [...rt.querySelectorAll('.route-l')], gs = [...rt.querySelectorAll('.route-g')];
+      const halos = gs[ls.indexOf(el)] ? [gs[ls.indexOf(el)]] : (ls.length === 1 ? gs : []);
+      if (!orig.has(el)) orig.set(el, geomOf(el));
+      halos.forEach(h => { if (!orig.has(h)) orig.set(h, geomOf(h)); });
+      const o = orig.get(el), key = l + '|' + i + '|' + o.length + '|' + hash(o);
+      let ll = snapCache[key];
+      if (!ll) {
+        sn.textContent = 'Recalage ' + (i + 1) + '/' + els.length + '…';
+        const L = el.getTotalLength(), n = Math.max(2, Math.ceil(L / 2.5) + 1), pts = [];   // un point tous les ~110 m
+        for (let k = 0; k < n; k++) { const q = el.getPointAtLength(L * k / (n - 1)); pts.push(toLL(q.x, q.y)); }
+        ll = []; let bad = 0;
+        for (let s = 0; s < pts.length - 1; s += 78) {
+          const ch = pts.slice(s, s + 80); if (ch.length < 2) break;
+          let seg; try { seg = await osrmMatch(ch); } catch (e) { seg = ch; bad++; }
+          if (run !== snapRun) return;
+          seg.forEach(q => { const p = ll[ll.length - 1]; if (!p || Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > 1e-6) ll.push(q); });
+          await sleep(1100);
+        }
+        if (bad) partial = true;
+        else { snapCache[key] = ll.map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]); try { localStorage.setItem(SNAP_KEY, JSON.stringify(snapCache)); } catch (e) {} }
+      }
+      const ex = snapped.findIndex(x => x.el === el); if (ex >= 0) snapped.splice(ex, 1);
+      snapped.push({ l, el, halos, ll, pts: [] });
+      applySnap();
+    }
+    sn.textContent = partial ? 'Recalage partiel (réseau)' : '';
+  }
+
+  /* ---------- arrêt touché : distance, temps restant et vitesse de chaque bus ---------- */
+  const rcache = {};
+  const mpu = () => 6378137 / (S0 * geo.s) * Math.cos(toLL(X0, Y0)[0] * Math.PI / 180);   // mètres par unité SVG
+  function routeOf(l) {
+    if (rcache[l]) return rcache[l];
+    let pts = null;
+    const sn = snapped.filter(x => x.l === l && x.pts.length > 1).sort((a, b) => (b.main ? 1e6 : 0) + b.pts.length - (a.main ? 1e6 : 0) - a.pts.length)[0];
+    if (sn) pts = sn.pts;
+    else {
+      const el = map.querySelector('.rt[data-l="' + l + '"] .route-l');
+      if (el && el.getTotalLength) {
+        const L = el.getTotalLength(), n = Math.max(2, Math.ceil(L / 1.5) + 1); pts = [];
+        for (let k = 0; k < n; k++) { const q = el.getPointAtLength(L * k / (n - 1)); pts.push([q.x, q.y]); }
+      }
+    }
+    if (!pts || pts.length < 2) return null;
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return (rcache[l] = { pts, cum });
+  }
+  function arcPos(R, x, y) {                        // position (distance depuis le début de la ligne) + angle local
+    let bd = Infinity, bs = 0, ba = 0;
+    for (let i = 1; i < R.pts.length; i++) {
+      const ax = R.pts[i - 1][0], ay = R.pts[i - 1][1], dx = R.pts[i][0] - ax, dy = R.pts[i][1] - ay, l2 = dx * dx + dy * dy;
+      let t = l2 ? ((x - ax) * dx + (y - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      const d = (ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2;
+      if (d < bd) { bd = d; bs = R.cum[i - 1] + t * Math.sqrt(l2); ba = Math.atan2(dy, dx) * 180 / Math.PI; }
+    }
+    return { s: bs, d: Math.sqrt(bd), a: ba };
+  }
+  /* calibrage : longueur réelle (par la route) / longueur du tracé schématique, pour chaque ligne */
+  const CAL_KEY = 'tg-cal-v1', calF = {}, busNo = {};
+  let calCache = {}; try { calCache = JSON.parse(localStorage.getItem(CAL_KEY) || '{}'); } catch (e) {}
+  const kOf = l => mpu() * (calF[l] || 1);                       // mètres réels par unité SVG
+  const hav = (a, c) => { const r = Math.PI / 180, dl = (c[0] - a[0]) * r, dn = (c[1] - a[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(c[0] * r) * Math.sin(dn / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
+  async function calibrate() {                      // mesure seulement : ne change ni les lignes ni les bus affichés
+    const lines = [...new Set([...map.querySelectorAll('.rt')].map(r => r.dataset.l))];
+    for (const l of lines) {
+      const el = map.querySelector('.rt[data-l="' + l + '"] .route-l'); if (!el || !el.getTotalLength) continue;
+      const o = geomOf(el), key = l + '|' + o.length + '|' + hash(o);
+      if (calCache[key]) { calF[l] = calCache[key]; continue; }
+      const L = el.getTotalLength(), n = Math.max(2, Math.ceil(L / 4) + 1), pts = [];
+      for (let k = 0; k < n; k++) { const q = el.getPointAtLength(L * k / (n - 1)); pts.push(toLL(q.x, q.y)); }
+      let real = 0, bad = 0;
+      for (let st = 0; st < pts.length - 1; st += 79) {
+        const ch = pts.slice(st, st + 80); if (ch.length < 2) break;
+        let seg; try { seg = await osrmMatch(ch); } catch (e) { bad++; break; }
+        for (let i = 1; i < seg.length; i++) real += hav(seg[i - 1], seg[i]);
+        await sleep(1100);
+      }
+      if (bad) continue;
+      const f = Math.min(1.4, Math.max(1, real / (L * mpu())));
+      calF[l] = f; calCache[key] = +f.toFixed(3);
+      try { localStorage.setItem(CAL_KEY, JSON.stringify(calCache)); } catch (e) {}
+    }
+  }
+  function rawSpeed(b) {                             // km/h réels : déplacement net le long de la route sur ~30 s (un échantillon à chaque lecture)
+    const h = b.hist || [];
+    if (h.length < 3) return null;
+    const last = h[h.length - 1];
+    let first = null;
+    for (let i = 0; i < h.length - 1; i++) if (last.t - h[i].t <= 30000) { first = h[i]; break; }
+    if (!first || last.t - first.t < 14000) return null;      // pas encore assez de recul : on n'invente rien
+    const T = (last.t - first.t) / 1000, k = kOf(b.l);
+    const d = (first.s !== null && last.s !== null) ? Math.abs(last.s - first.s) * k : Math.hypot(last.x - first.x, last.y - first.y) * k;
+    if (d < 6) return 0;                                       // moins de 6 m : bus à l'arrêt (bruit de position)
+    return Math.min(75, d / T * 3.6);                          // plafond réaliste pour un bus urbain
+  }
+  const speedOf = b => (b.v === undefined ? null : b.v);
+  const lineAvg = l => { const v = buses.filter(b => b.l === l && !b.off && b.v >= 6).map(b => b.v); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0; };
+  const PLRE = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/;
+  const sacache = {};
+  function stopArcs(l) {                             // arrêts de la ligne avec leur position sur le tracé
+    if (sacache[l]) return sacache[l];
+    const R = routeOf(l); if (!R) return [];
+    const out = [];
+    map.querySelectorAll('.pl').forEach(p => {
+      if (!(p.dataset.lines || '').split(' ').includes(l)) return;
+      const m = PLRE.exec(p.dataset.t || p.dataset.t0 || ''); if (!m) return;
+      const a = arcPos(R, +m[1], +m[2]);
+      if (a.d < (KMZ[l] ? FIXTOL * 1.5 : MAXSNAP * 2)) out.push({ s: a.s, n: p.getAttribute('aria-label') || '' });
+    });
+    if (out.length) sacache[l] = out;
+    return out;
+  }
+  /* direction : vers quel terminus roule le bus (ex. Mosquée Al Fath ou Gare Mohammedia) */
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\u0600-\u06ff ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const GEN = ['gare', 'commune', 'station', 'arret', 'centre', 'de', 'du', 'des', 'la', 'le'];
+  const toks = t => norm(t).split(' ').filter(w => w.length > 2 && !GEN.includes(w));
+  const dcache = {};
+  function termPos(l, name, R) {                     // position d'un terminus sur le tracé
+    const full = norm(name), tk = toks(name), L = R.cum[R.cum.length - 1];
+    let best = null, bs = 0;
+    stopArcs(l).forEach(q => {
+      const nl = norm(q.n), sc = nl.includes(full) ? 100 : tk.filter(w => nl.includes(w)).length;
+      const endd = Math.min(q.s, L - q.s);
+      if (sc > bs || (sc === bs && sc > 0 && best && endd < Math.min(best.s, L - best.s))) { bs = sc; best = q; }
+    });
+    if (best && bs > 0) return best.s;
+    let tp = null;                                    // sinon : nom de ville sur la carte
+    map.querySelectorAll('.town').forEach(t => {
+      const tn = norm(t.textContent);
+      if (!tp && tn && tk.some(w => tn.includes(w) || w.includes(tn))) {
+        const x = parseFloat(t.getAttribute('x')), y = parseFloat(t.getAttribute('y'));
+        if (isFinite(x) && isFinite(y)) tp = arcPos(R, x, y).s;
+      }
+    });
+    return tp;
+  }
+  function dirOf(l, fwd) {
+    if (!dcache[l]) {
+      const m = META[l], R = routeOf(l); if (!m || !R) return null;
+      const L = R.cum[R.cum.length - 1], sa = termPos(l, m[0], R), sb = termPos(l, m[1], R);
+      let startIsA = null;
+      if (sa !== null && sb !== null && Math.abs(sa - sb) > 1) startIsA = sa < sb;
+      else if (sa !== null) startIsA = sa < L / 2;
+      else if (sb !== null) startIsA = sb >= L / 2;
+      if (startIsA === null) return null;
+      dcache[l] = startIsA ? { f: m[1], b: m[0] } : { f: m[0], b: m[1] };
+    }
+    return fwd ? dcache[l].f : dcache[l].b;
+  }
+  const etaMem = {};
+  function approachHTML(p) {
+    const ls = (p.dataset.lines || '').split(' ').filter(Boolean);
+    const m = PLRE.exec(p.dataset.t || p.dataset.t0 || '');
+    if (!m) return '';
+    const sx = +m[1], sy = +m[2], rows = [];
+    buses.forEach(b => {
+      if (!b.l || b.off || !ls.includes(b.l)) return;
+      const R = routeOf(b.l); if (!R) return;
+      const st = arcPos(R, sx, sy), bp = arcPos(R, b.x, b.y);
+      if (bp.d > (KMZ[b.l] ? FIXTOL * 1.5 : MAXSNAP * 2)) return;
+      const v = speedOf(b);
+      if (!b.sure) { rows.push({ eta: 1e9, html: rowHTML(b, null, null, v, null, 'sens en cours de détection…') }); return; }
+      const diff = ((b.h - bp.a + 540) % 360) - 180, fwd = Math.abs(diff) < 90;
+      const du = fwd ? st.s - bp.s : bp.s - st.s;
+      if (du < -0.25) return;                         // déjà passé l'arrêt
+      const km = Math.max(0, du) * kOf(b.l) / 1000;
+      const lo = Math.min(st.s, bp.s), hi = Math.max(st.s, bp.s);
+      const nst = stopArcs(b.l).filter(q => q.s > lo + 0.15 && q.s < hi - 0.15).length;      // arrêts intermédiaires
+      const moving = v !== null && v >= 6, avg = lineAvg(b.l);
+      const vEff0 = moving ? (avg ? .7 * v + .3 * avg : v) : (avg || 18);                      // bus à l'arrêt/inconnu : vitesse moyenne de la ligne
+      const vEff = Math.min(45, Math.max(12, vEff0));                                          // vitesse commerciale réaliste en ville
+      const raw = km / vEff * 60 + nst * 0.25;                                                 // + ~15 s par arrêt intermédiaire
+      const ek = (p.getAttribute('aria-label') || '') + '|' + b.l + '|' + (b.id || b.n), nowT = Date.now(), pe = etaMem[ek];
+      let eta = raw;
+      if (pe && nowT - pe.t < 20000) {                                                         // lissage : l'attente ne remonte pas en dents de scie
+        const expect = pe.eta - (nowT - pe.t) / 60000;
+        eta = Math.abs(raw - expect) < 3 ? .6 * expect + .4 * raw : raw;
+      }
+      etaMem[ek] = { eta, t: nowT };
+      rows.push({ eta, html: rowHTML(b, eta, km, v, dirOf(b.l, fwd), moving ? '' : 'estimation') });
+    });
+    rows.sort((x, y) => x.eta - y.eta);
+    if (!rows.length) return '<h4>Bus en approche</h4><p>Aucun bus en approche pour l\'instant.</p>';
+    return '<h4>Bus en approche</h4>' + rows.map(r => r.html).join('');
+  }
+  function rowHTML(b, eta, km, v, dir, note) {
+    const col = color[b.l] || '#4F8CFF';
+    const e = eta === null ? '—' : km < 0.05 ? 'Arrive' : (eta < 1 ? '< 1 min' : (note ? '~' : '') + Math.round(eta) + ' min');
+    const d = km === null ? '' : (km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km');
+    const sp = v === null ? 'vitesse …' : Math.round(v) + ' km/h';
+    return '<div class="bi"><span class="chip" style="background:' + esc(col) + '">' + esc(b.l) + '</span><span class="eta">' + e + '</span>' +
+      '<span class="m"><b>Bus ' + (b.id || b.n) + '</b>' + (dir ? ' → ' + esc(dir) : '') + '<br><span class="sm">' + (d ? d + ' · ' : '') + sp + (note ? ' · ' + esc(note) : '') + '</span></span></div>';
+  }
+  function stopHTML(p) {
+    const ls = (p.dataset.lines || '').split(' ').filter(Boolean).sort(natural);
+    const nb = buses.filter(b => ls.includes(b.l) && !b.off).length;
+    return `<h3>${esc(p.getAttribute('aria-label') || 'Arrêt')}</h3>
+      <div class="chips">${ls.map(l => `<span class="chip" style="background:${esc(color[l] || '#4F8CFF')}">${esc(l)}</span>`).join('')}</div>
+      <div id="gd">${gpsLine(p)}</div>
+      <p>${nb} bus en ligne sur ${ls.length > 1 ? 'ces lignes' : 'cette ligne'} en ce moment.</p>
+      <div id="appr">${approachHTML(p)}</div>
+      <button id="all">Afficher toutes les lignes</button>`;
+  }
+  function renderStop() { if (curStop) $('#stop').innerHTML = stopHTML(curStop); }
+  function liveStop() { if (curStop) setHTML('#appr', approachHTML(curStop)); }
+
+  /* ---------- bus hors service : bouton + tableau ---------- */
+  let hsOpen = false;
+  function hsHTML() {
+    const sv = buses.filter(b => !b.l && !b.off), off = buses.filter(b => b.off);
+    let h = `<button class="hsb" id="hsb">${hsOpen ? '▾' : '▸'} Bus hors service (${sv.length})${off.length ? ' · ' + off.length + ' hors ligne' : ''}</button>`;
+    if (!hsOpen) return h;
+    const k = mpu(), st = [...map.querySelectorAll('.pl')].map(p => {
+      const m = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(p.dataset.t0 || p.dataset.t || '');
+      return m ? { n: p.getAttribute('aria-label') || 'Arrêt', x: +m[1], y: +m[2] } : null;
+    }).filter(Boolean);
+    const near = b => {
+      let best = null, bd = Infinity;
+      st.forEach(q => { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; best = q; } });
+      if (!best) return '—';
+      const m = bd * k;
+      return esc(best.n) + ' <span class="sm">(' + (m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + ' m' : (m / 1000).toFixed(1) + ' km') + ')</span>';
+    };
+    const all = sv.concat(off);
+    if (!all.length) return h + '<p style="margin:8px 0 0;color:var(--mu);font-size:13px">Aucun bus hors service pour l\'instant.</p>';
+    const rows = all.map((b, i) => {
+      const v = b.off ? null : speedOf(b);
+      const etat = b.off ? 'Hors ligne depuis ' + b.since.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + (b.l ? ' (' + esc(b.l) + ')' : '') : 'Hors service';
+      return `<tr><td>${b.l ? esc(b.l) + ' · ' : ''}Bus ${b.id || b.n}</td><td>${etat}</td><td>${near(b)}</td><td>${v === null ? '—' : Math.round(v) + ' km/h'}</td></tr>`;
+    }).join('');
+    return h + `<div class="tw"><table><thead><tr><th>Bus</th><th>État</th><th>Près de l'arrêt</th><th>Vitesse</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  const hsRender = () => setHTML('#hs', hsHTML());
+  $('#hs').addEventListener('click', e => { if (e.target.closest('#hsb')) { hsOpen = !hsOpen; hsRender(); } });
+  $('#tbl').addEventListener('click', e => {
+    if (!e.target.closest('tr[data-hs]')) return;
+    hsOpen = !hsOpen; hsRender(); $('#hs').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  /* ---------- bus : suivi, flèches, fusion ---------- */
+  const fillOf = n => n.l ? (color[n.l] || n.fill || '#4F8CFF') : '#8E98AC';
+  function syncBuses(list) {
+    list = list.filter(n => !HIDE.includes(n.l));
+    const used = new Set(), old = buses.splice(0);
+    list.forEach(n => {
+      let bi = -1, bd = 1600;
+      old.forEach((o, i) => { if (used.has(i) || o.l !== n.l || (n.id && o.id && n.id !== o.id)) return; const d = (o.x - n.x) ** 2 + (o.y - n.y) ** 2; if (d < bd) { bd = d; bi = i; } });
+      let b;
+      if (bi >= 0) {
+        used.add(bi); b = old[bi]; b.off = false; if (n.id) b.id = n.id;
+        if (bd > 1) { b.h = Math.atan2(n.y - b.y, n.x - b.x) * 180 / Math.PI; b.sure = true; }
+        b.x = n.x; b.y = n.y;
+      } else {
+        const el = mk('g', { class: 'bus', 'data-l': n.l });
+        const inner = mk('g', { transform: 'scale(' + (K * FB).toFixed(3) + ')' });
+        inner.appendChild(mk('circle', { r: 12, fill: fillOf(n) }));
+        const t = mk('text'); t.textContent = !n.l ? '' : n.l.replace(/^\D+/, ''); inner.appendChild(t);
+        const arr = mk('g', { class: 'arr soft' });
+        arr.appendChild(mk('path', { d: 'M24 0L14.5 -6.8L14.5 6.8Z', fill: fillOf(n) }));
+        inner.appendChild(arr); el.appendChild(inner); el.style.transition = 'none'; layer.appendChild(el);
+        requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; }));
+        b = { el, inner, arr, l: n.l, id: n.id || '', n: (busNo[n.l] = (busNo[n.l] || 0) + 1), x: n.x, y: n.y, h: tangent(n.l, n.x, n.y), sure: false };
+      }
+      buses.push(b);
+      const now = Date.now(), lh = b.hist && b.hist[b.hist.length - 1];
+      if (!b.hist || (lh && now - lh.t > 12000)) b.hist = [];          // lectures interrompues : on repart d'une fenêtre propre
+      let sArc = null;
+      if (b.l) { const R = routeOf(b.l); if (R) { const a = arcPos(R, b.x, b.y); if (a.d < MAXSNAP * 2) sArc = a.s; } }
+      b.hist.push({ t: now, x: b.x, y: b.y, s: sArc });
+      while (b.hist.length > 1 && now - b.hist[0].t > 45000) b.hist.shift();
+      const rv = rawSpeed(b);
+      if (rv !== null) { b.v = b.v === undefined ? rv : (rv === 0 ? (b.v < 3 ? 0 : .5 * b.v) : .5 * b.v + .5 * rv); }
+    });
+    old.forEach((o, i) => {                  // bus disparu du flux GPS : il reste en gris à sa dernière position (30 min)
+      if (used.has(i)) return;
+      if (!o.off) { o.off = true; o.since = new Date(); }
+      if (Date.now() - o.since.getTime() > 30 * 60000) { o.el.remove(); return; }
+      buses.push(o);
+    });
+
+    buses.forEach(b => {
+      const sp = snapTo([b.l], b.x, b.y); b.el.style.transform = `translate(${sp.x}px,${sp.y}px)`;
+      b.arr.setAttribute('transform', `rotate(${b.h.toFixed(0)})`);
+      b.arr.classList.toggle('soft', !b.sure);
+      b.el.classList.toggle('offline', !!b.off);
+      b.el.classList.toggle('idle', !b.l);
+      let ti = b.el.querySelector('title'); if (!ti) { ti = mk('title'); b.el.appendChild(ti); }
+      ti.textContent = b.off ? 'Hors ligne depuis ' + b.since.toLocaleTimeString('fr-FR') + ' (ligne ' + b.l + ')' : (b.l ? 'Ligne ' + b.l : 'Hors service');
+    });
+    paint(); liveStop(); hsRender();
+  }
+
+  function paint() {
+    // bus superposés -> un rond vert avec les deux numéros
+    const par = buses.map((_, i) => i), f = i => par[i] === i ? i : (par[i] = f(par[i]));
+    for (let i = 0; i < buses.length; i++) for (let j = i + 1; j < buses.length; j++)
+      if (Math.hypot(buses[i].x - buses[j].x, buses[i].y - buses[j].y) < 19) par[f(i)] = f(j);
+    const gr = {}; buses.forEach((b, i) => (gr[f(i)] = gr[f(i)] || []).push(b));
+    buses.forEach(b => b.el.classList.remove('merged'));
+    ov.replaceChildren();
+    Object.values(gr).forEach(g => {
+      if (!MERGE || g.length < 2) return;
+      g.forEach(b => b.el.classList.add('merged'));
+      const cx = g.reduce((s, b) => s + b.x, 0) / g.length, cy = g.reduce((s, b) => s + b.y, 0) / g.length;
+      const codes = [...new Set(g.map(b => b.l))].sort(natural), nums = codes.map(c => c.replace(/^\D+/, ''));
+      const label = nums.length > 1 ? nums.join('·') : nums[0] + '×' + g.length;
+      const el = mk('g', { class: 'merge' + (hl && !codes.includes(hl) ? ' off' : ''), transform: `translate(${cx.toFixed(1)} ${cy.toFixed(1)})` });
+      el.appendChild(mk('circle', { r: label.length > 6 ? 19 : 16 }));
+      const t = mk('text', { style: `font-size:${label.length > 6 ? 9 : label.length > 3 ? 11 : 13}px` }); t.textContent = label; el.appendChild(t);
+      const ti = mk('title'); ti.textContent = 'Lignes ' + codes.join(' + '); el.appendChild(ti);
+      ov.appendChild(el);
+    });
+    // une ligne choisie (tableau) ou les lignes d'un arrêt choisi : on ne garde QUE celles-là sur la carte
+    const vis = hl ? [hl] : selLines;
+    buses.forEach(b => b.el.classList.toggle('hide', !!vis && !vis.includes(b.l)));
+    map.querySelectorAll('.rt').forEach(r => r.classList.toggle('hide', !!vis && !vis.includes(r.dataset.l)));
+    map.querySelectorAll('.pl').forEach(p => p.classList.toggle('hide', !!vis && !(p.dataset.lines || '').split(' ').some(l => vis.includes(l))));
+    const on = buses.filter(b => !b.off && b.l).length, offn = buses.length - on;
+    $('#count').textContent = on + ' bus en ligne' + (offn ? ', ' + offn + ' hors service' : '');
+  }
+
+  /* ---------- minutes de TarikGo : compte à rebours logique (jamais figé, jamais en dents de scie) ---------- */
+  const depClk = {};
+  function adjustDeps(deps) {
+    const now = Date.now(), by = {};
+    deps.forEach(d => { (by[d.l + '|' + d.to] = by[d.l + '|' + d.to] || []).push(d); });
+    Object.keys(by).forEach(key => {
+      by[key].sort((a, b) => a.m - b.m).forEach((d, i) => {
+        const k = key + '|' + i;
+        if (d.m <= 0 || d.m >= 999) { delete depClk[k]; return; }            // « approche » ou inconnu : tel quel
+        let c = depClk[k];
+        if (!c) c = depClk[k] = { seen: d.m, val: d.m, t: now };
+        else if (d.m !== c.seen) {                                           // TarikGo a bougé : il est vivant
+          c.t = now;
+          if (d.m < c.val || d.m >= c.val + 2) c.val = d.m;                  // baisse normale, ou vrai retard (≥ 2 min) : on suit ; remontée de 1 min = bruit : ignorée
+          c.seen = d.m;
+        }
+        const extra = Math.min(3, Math.max(0, Math.floor((now - c.t - 30000) / 60000)));   // TarikGo figé > 1 min 30 : on continue de descendre (3 min max)
+        const shown = Math.max(1, c.val - extra);
+        if (shown !== d.m) { d.t = d.t.replace(/\d+\s*min/i, shown + ' min'); d.m = shown; }
+      });
+    });
+    return deps;
+  }
+
+  /* ---------- tableau L1 -> L7 ---------- */
+  function table(deps) {
+    deps = adjustDeps(deps.map(x => Object.assign({}, x)).filter(x => !HIDE.includes(x.l)));
+    const rows = new Map();
+    Object.entries(META).forEach(([c, m]) => rows.set(c, { c, ends: `${m[0]} ⇄ ${m[1]}`, d: [] }));
+    deps.forEach(d => { if (!rows.has(d.l)) rows.set(d.l, { c: d.l, ends: 'Vers ' + d.to, d: [] }); rows.get(d.l).d.push(d); });
+    const live = {}; buses.forEach(b => { if (!b.off) live[b.l] = (live[b.l] || 0) + 1; });
+    const list = [...rows.values()].sort((a, b) => natural(a.c, b.c));
+    let active = 0;
+    const body = list.map(r => {
+      r.d.sort((a, b) => a.m - b.m);
+      const n = r.d[0], more = r.d.slice(1, 3).map(x => x.t).join('  ·  ');
+      if (n) active++;
+      const s = !n ? ['s-none', 'Pas de départ proche'] : n.m <= 2 ? ['s-now', 'Imminent'] : n.m <= 10 ? ['s-soon', 'Bientôt'] : ['s-plan', 'Prévu'];
+      const c = live[r.c] || 0;
+      return `<tr data-l="${esc(r.c)}" class="${hl === r.c ? 'on' : ''}">
+        <td><span class="chip" style="background:${esc(color[r.c] || '#4F8CFF')}">${esc(r.c)}</span></td>
+        <td>${esc(r.ends)}</td>
+        <td>${n ? `<span class="nx">${esc(n.t)}</span><span class="nxto">vers ${esc(n.to)}</span>` : '<span class="none">—</span>'}</td>
+        <td class="then">${more ? esc(more) : '<span class="none">—</span>'}</td>
+        <td><span class="gps${c ? '' : ' z'}">${c} bus</span></td>
+        <td><span class="s ${s[0]}">${s[1]}</span></td></tr>`;
+    }).join('');
+    const nhs = buses.filter(b => !b.l && !b.off).length;
+    const hsRow = `<tr class="hsrow" data-hs="1"><td><span class="chip" style="background:#8E98AC">—</span></td><td>Bus hors service</td><td><span class="none">—</span></td><td class="then"><span class="none">—</span></td><td><span class="gps${nhs ? '' : ' z'}">${nhs} bus</span></td><td><span class="s s-none">Hors service</span></td></tr>`;
+    setHTML('#tbl', `<table><thead><tr><th>Ligne</th><th>Direction</th><th>Prochain départ</th><th>Ensuite</th><th>Bus en ligne</th><th>État</th></tr></thead><tbody>${body}${hsRow}</tbody></table>`);
+    setHTML('#sum', `<b>${list.length}</b> lignes, <b>${active}</b> avec un départ proche, <b>${buses.filter(b => !b.off && b.l).length}</b> bus suivis par GPS. Touchez une ligne pour l'isoler sur la carte.`);
+  }
+
+  /* ---------- interactions ---------- */
+  $('#tbl').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-l]'); if (!tr) return;
+    hl = hl === tr.dataset.l ? null : tr.dataset.l;
+    paint(); if (last) table(last.deps);
+    if (hl) $('#lmap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  function selectStop(p) {
+    map.querySelectorAll('.pl.on').forEach(x => { x.classList.remove('on'); const r = x.querySelector('.ring'); if (r) r.remove(); });
+    p.classList.add('on'); p.insertBefore(mk('circle', { class: 'ring', r: 10 }), p.firstChild);
+    const ls = (p.dataset.lines || '').split(' ').filter(Boolean).sort(natural);
+    selLines = ls; hl = null; curStop = p; paint(); if (last) table(last.deps);
+    renderStop();
+  }
+  map.addEventListener('click', e => {
+    const p = e.target.closest('.pl'); if (!p) return;
+    selectStop(p);
+  });
+
+  /* ---------- recherche d'un arrêt par son nom (comme TarikGo) ---------- */
+  const srchI = $('#srchi'), srchR = $('#srchr');
+  function stopList() {                                // tous les arrêts de la carte, triés par nom
+    const L = [...map.querySelectorAll('.pl')].map(p => ({ p, n: p.getAttribute('aria-label') || '' })).filter(x => x.n);
+    L.sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+    const cnt = {}, seen = {};
+    L.forEach(x => { cnt[x.n] = (cnt[x.n] || 0) + 1; });
+    L.forEach(x => { x.k = norm(x.n); seen[x.n] = (seen[x.n] || 0) + 1; x.label = cnt[x.n] > 1 ? x.n + ' (' + seen[x.n] + ')' : x.n; });
+    return L;
+  }
+  let srchShown = [];
+  function srchRender() {
+    const q = norm(srchI.value), toks = q ? q.split(' ') : [];
+    srchShown = stopList().filter(x => toks.every(t => x.k.includes(t)));
+    srchR.innerHTML = srchShown.length
+      ? srchShown.map((x, i) => `<div class="it" data-i="${i}"><span>${esc(x.label)}</span><span class="chips">${(x.p.dataset.lines || '').split(' ').filter(Boolean).sort(natural).map(l => `<span class="chip" style="background:${esc(color[l] || '#4F8CFF')}">${esc(l)}</span>`).join('')}</span></div>`).join('')
+      : '<div class="none">Aucun arrêt trouvé.</div>';
+    srchR.classList.add('open');
+  }
+  function srchPick(i) {
+    const x = srchShown[i]; if (!x) return;
+    srchI.value = x.n; srchR.classList.remove('open'); srchI.blur();
+    selectStop(x.p);
+    const m = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(x.p.dataset.t || x.p.dataset.t0 || '');
+    if (m) { const ll = toLL(+m[1], +m[2]); lm.flyTo(ll, Math.max(lm.getZoom(), 15), { duration: 0.6 }); }
+    $('#lmap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (typeof stpRefresh === 'function') stpRefresh();
+  }
+  srchI.addEventListener('focus', srchRender);
+  srchI.addEventListener('input', srchRender);
+  srchI.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); srchPick(0); } else if (e.key === 'Escape') { srchR.classList.remove('open'); srchI.blur(); } });
+  srchR.addEventListener('click', e => { const it = e.target.closest('.it'); if (it) srchPick(+it.dataset.i); });
+  document.addEventListener('click', e => { if (!e.target.closest('#srch')) srchR.classList.remove('open'); });
+
+  $('#stop').addEventListener('click', e => {
+    if (!e.target.closest('#all')) return;
+    selLines = null; hl = null; curStop = null;
+    map.querySelectorAll('.pl.on').forEach(x => { x.classList.remove('on'); const r = x.querySelector('.ring'); if (r) r.remove(); });
+    $('#stop').innerHTML = '<h3>Touchez un arrêt</h3><p>Les lignes qui passent et les bus en ligne apparaissent ici.</p>';
+    paint(); if (last) table(last.deps);
+  });
+
+
+  /* ---------- réglages des arrêts : replacer un arrêt avec les flèches, enregistrer dans un fichier ---------- */
+  const FIX_KEY = 'tg-stopfix-v1';
+  let fixDef = {}, fixLoc = {};                      // fixDef : fichier stops.json de l'APK (par défaut) ; fixLoc : corrections faites sur ce téléphone
+  try { fixLoc = JSON.parse(localStorage.getItem(FIX_KEY) || '{}') || {}; } catch (e) { fixLoc = {}; }
+  const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  function fixNorm(v) {                              // accepte [lat, lon] ou {lat, lon, n}
+    if (!v) return null;
+    if (Array.isArray(v)) return isFinite(v[0]) && isFinite(v[1]) ? { lat: +v[0], lon: +v[1] } : null;
+    return isFinite(v.lat) && isFinite(v.lon) ? { n: v.n, lat: +v.lat, lon: +v.lon } : null;
+  }
+  function stopKey(p) {                              // nom + position d'origine (TarikGo) : identifiant stable de l'arrêt
+    const m = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(p.dataset.t0 || p.dataset.t || p.getAttribute('transform') || '');
+    return (p.getAttribute('aria-label') || '') + '@' + (m ? (+m[1]).toFixed(1) + ',' + (+m[2]).toFixed(1) : '?');
+  }
+  function isLocked(p) {                             // Gare de Mohammedia et Hopital My Abdellah : on n'y touche pas
+    const n = norm(p.getAttribute('aria-label') || '');
+    return (n.includes('gare') && n.includes('mohammedia')) || (n.includes('hopital') && n.includes('abdellah'));
+  }
+  function fixOf(p) {
+    if (isLocked(p)) return null;
+    const k = stopKey(p);
+    return fixNorm(hasOwn(fixLoc, k) ? fixLoc[k] : fixDef[k]);
+  }
+  const fixCount = () => { const all = Object.assign({}, fixDef, fixLoc); return Object.keys(all).filter(k => fixNorm(all[k])).length; };
+  let asT = null;
+  function autoSave() {                              // fichier unique Téléchargements/stops-fix.json, réécrit tout seul ~1 s après la dernière modification
+    clearTimeout(asT);
+    asT = setTimeout(() => {
+      if (!(window.AppNative && AppNative.saveStops)) return;
+      const r = $('#stpmsg'); if (r) r.textContent = 'Enregistré automatiquement · ' + AppNative.saveStops(fixDoc());
+    }, 1000);
+  }
+  const fixPersist = () => { try { localStorage.setItem(FIX_KEY, JSON.stringify(fixLoc)); } catch (e) {} autoSave(); };
+  function fixReapply() {                            // replace tous les arrêts d'après les corrections
+    for (const c in rcache) delete rcache[c];
+    for (const c in sacache) delete sacache[c];
+    if (ready) applySnap();
+    liveStop();
+  }
+  (async function loadDefaults() {                   // corrections par défaut livrées dans l'APK (assets/stops.json)
+    try {
+      const r = await fetch('/stops.json?t=' + Date.now()); if (!r.ok) return;
+      const j = await r.json(), st = (j && j.stops) || j || {};
+      Object.keys(st).forEach(k => { if (fixNorm(st[k])) fixDef[k] = st[k]; });
+      fixReapply(); stpRefresh();
+    } catch (e) {}
+  })();
+
+  const stp = document.createElement('div'); stp.id = 'stp';
+  stp.innerHTML = `<h4>Réglages des arrêts</h4>
+    <div id="stpsel"></div>
+    <div class="pad"><span></span><button data-d="u" title="Nord">▲</button><span></span>
+      <button data-d="l" title="Ouest">◀</button><span class="c" id="stpstep"></span><button data-d="r" title="Est">▶</button>
+      <span></span><button data-d="d" title="Sud">▼</button><span></span></div>
+    <div class="row" id="stpsteps"><span class="sm">Pas :</span><button data-s="5">5 m</button><button data-s="20">20 m</button><button data-s="100">100 m</button></div>
+    <div class="sm" id="stpn"></div>
+    <button class="btn save" id="stpsave">💾 Enregistrer maintenant (auto aussi)</button>
+    <div class="sm" id="stpmsg"></div>
+    <button class="btn" id="stpreset">↺ Remettre cet arrêt à l'origine</button>
+    <details><summary>Importer / tout annuler</summary>
+      <textarea id="stpta" placeholder="Colle ici le contenu d'un fichier stops-fix.json"></textarea>
+      <button class="btn" id="stpimp">Importer</button>
+      <button class="btn" id="stpall">Annuler toutes mes corrections</button></details>`;
+  $('.mapbox').appendChild(stp);
+  ['click', 'dblclick', 'wheel', 'mousedown', 'touchstart'].forEach(ev => stp.addEventListener(ev, e => e.stopPropagation()));
+  stp.addEventListener('contextmenu', e => e.preventDefault());
+
+  let STEP = 20;
+  const DIRS = { u: [0, 1], d: [0, -1], l: [-1, 0], r: [1, 0] };
+  function stpRefresh() {
+    const p = curStop, el = $('#stpsel');
+    if (!p) el.innerHTML = '<span class="sm">Touchez un arrêt sur la carte, puis déplacez-le avec les flèches.</span>';
+    else if (isLocked(p)) el.innerHTML = '<b>' + esc(p.getAttribute('aria-label') || 'Arrêt') + '</b><br><span class="sm">Arrêt verrouillé : non modifiable.</span>';
+    else { const f = fixOf(p); el.innerHTML = '<b>' + esc(p.getAttribute('aria-label') || 'Arrêt') + '</b><br><span class="sm">' + (f ? f.lat.toFixed(5) + ', ' + f.lon.toFixed(5) + ' · modifié' : 'position d\'origine') + '</span>'; }
+    $('#stpn').textContent = fixCount() + ' arrêt(s) corrigé(s) · fichier Téléchargements/stops-fix.json mis à jour automatiquement';
+    $('#stpstep').textContent = STEP + ' m';
+    stp.querySelectorAll('#stpsteps button').forEach(b => b.classList.toggle('on', +b.dataset.s === STEP));
+  }
+  function nudge(dx, dy) {                           // dx : mètres vers l'est, dy : mètres vers le nord
+    const p = curStop; if (!p || isLocked(p)) return;
+    let lat, lon; const f = fixOf(p);
+    if (f) { lat = f.lat; lon = f.lon; }
+    else { const m = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(p.dataset.t || p.dataset.t0 || ''); if (!m) return; const ll = toLL(+m[1], +m[2]); lat = ll[0]; lon = ll[1]; }
+    lat += dy / 111320; lon += dx / (111320 * Math.cos(lat * Math.PI / 180));
+    fixLoc[stopKey(p)] = { n: p.getAttribute('aria-label') || '', lat: +lat.toFixed(6), lon: +lon.toFixed(6) };
+    fixPersist();
+    const q = toXY(lat, lon); p.dataset.t = 'translate(' + q[0].toFixed(2) + ' ' + q[1].toFixed(2) + ')';
+    for (const c in rcache) delete rcache[c];
+    for (const c in sacache) delete sacache[c];
+    rescale(true); liveStop(); stpRefresh();
+  }
+  let repT = null, repI = null;
+  const stopRep = () => { clearTimeout(repT); clearInterval(repI); repT = repI = null; };
+  stp.querySelector('.pad').addEventListener('pointerdown', e => {   // maintenir une flèche = déplacement continu
+    const b = e.target.closest('button[data-d]'); if (!b) return;
+    e.preventDefault(); stopRep();
+    const go = () => nudge(DIRS[b.dataset.d][0] * STEP, DIRS[b.dataset.d][1] * STEP);
+    go(); repT = setTimeout(() => { repI = setInterval(go, 110); }, 400);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => stp.querySelector('.pad').addEventListener(ev, stopRep));
+  $('#stpsteps').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; STEP = +b.dataset.s; stpRefresh(); });
+  $('#stpreset').addEventListener('click', () => {
+    const p = curStop; if (!p || isLocked(p)) return;
+    fixLoc[stopKey(p)] = null; fixPersist(); fixReapply(); stpRefresh();
+  });
+  function fixDoc() {
+    const all = Object.assign({}, fixDef, fixLoc), stops = {};
+    Object.keys(all).forEach(k => { const v = fixNorm(all[k]); if (v) stops[k] = { n: v.n || k.split('@')[0], lat: +v.lat.toFixed(6), lon: +v.lon.toFixed(6) }; });
+    return JSON.stringify({ version: 1, saved: new Date().toISOString(), stops }, null, 1);
+  }
+  $('#stpsave').addEventListener('click', () => {
+    fixPersist();
+    const txt = fixDoc(), r = $('#stpmsg');
+    if (window.AppNative && AppNative.saveStops) { r.textContent = AppNative.saveStops(txt); return; }
+    if (window.AppNative && AppNative.saveFile) { r.textContent = AppNative.saveFile('stops-fix.json', 'application/json', txt); return; }
+    try {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = 'stops-fix.json';
+      document.body.appendChild(a); a.click(); a.remove(); r.textContent = 'Fichier stops-fix.json téléchargé.';
+    } catch (e) { r.textContent = 'Erreur : ' + e.message; }
+  });
+  $('#stpimp').addEventListener('click', () => {
+    const r = $('#stpmsg');
+    try {
+      const j = JSON.parse($('#stpta').value), st = (j && j.stops) || j || {}; let n = 0;
+      Object.keys(st).forEach(k => { if (fixNorm(st[k])) { fixLoc[k] = st[k]; n++; } });
+      fixPersist(); fixReapply(); stpRefresh(); r.textContent = n + ' arrêt(s) importé(s).';
+    } catch (e) { r.textContent = 'Fichier invalide : ' + e.message; }
+  });
+  let allArm = false;
+  $('#stpall').addEventListener('click', e => {      // deux touches pour confirmer (pas de boîte de dialogue dans l'appli)
+    const b = e.currentTarget;
+    if (!allArm) { allArm = true; b.textContent = 'Toucher encore pour confirmer'; setTimeout(() => { allArm = false; b.textContent = 'Annuler toutes mes corrections'; }, 4000); return; }
+    allArm = false; b.textContent = 'Annuler toutes mes corrections';
+    fixLoc = {}; fixPersist(); fixReapply(); stpRefresh();
+  });
+  const Gear = L.Control.extend({
+    options: { position: 'topright' },
+    onAdd() {
+      const d = L.DomUtil.create('div', 'leaflet-bar leaflet-control stpg'), a = L.DomUtil.create('a', '', d);
+      a.href = '#'; a.title = 'Réglages des arrêts'; a.setAttribute('role', 'button'); a.textContent = '⚙';
+      L.DomEvent.disableClickPropagation(d);
+      L.DomEvent.on(a, 'click', ev => { L.DomEvent.preventDefault(ev); stp.style.display = stp.style.display === 'block' ? 'none' : 'block'; stpRefresh(); });
+      return d;
+    }
+  });
+  new Gear().addTo(lm);                              // ajouté après + / − : il apparaît juste en dessous
+  map.addEventListener('click', () => setTimeout(stpRefresh, 0));
+  $('#stop').addEventListener('click', () => setTimeout(stpRefresh, 0));
+  stpRefresh();
+
+  /* ---------- mode GPS : ma position (point bleu), arrêt le plus proche et ses infos ---------- */
+  const GPS_KEY = 'tg-gps';
+  let gpsWatch = null, gpsNear = null, gpsLastNear = null, gpsFirst = true, gpsLayers = null;
+  const fmtD = d => d < 1000 ? Math.round(d / 5) * 5 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
+  const geoD = (a, b) => { const k = Math.PI / 180, x = (b[1] - a[1]) * k * Math.cos((a[0] + b[0]) * k / 2), y = (b[0] - a[0]) * k; return 6371000 * Math.hypot(x, y); };
+  function stopLL(p) {
+    const m = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(p.dataset.t || p.dataset.t0 || ''); return m ? toLL(+m[1], +m[2]) : null;
+  }
+  function gpsLine(p) {                              // « à 220 m de vous · ≈ 3 min à pied »
+    if (!gps || !p) return '';
+    const ll = stopLL(p); if (!ll) return '';
+    const d = geoD([gps.lat, gps.lon], ll), min = Math.max(1, Math.round(d / 80));
+    return '<p class="gd">📍 À ' + fmtD(d) + ' de vous · ≈ ' + min + ' min à pied' + (gpsNear && gpsNear.p === p ? ' · <b>arrêt le plus proche</b>' : '') + '</p>';
+  }
+  function gpsStatus(html) {
+    const e = $('#gpss'); if (!html) { e.classList.remove('on'); e.innerHTML = ''; return; }
+    e.classList.add('on'); e.innerHTML = '<span>' + html + '</span><button id="gpsoff">Désactiver</button>';
+  }
+  function gpsNearest() {                            // recalcule l'arrêt le plus proche (les arrêts peuvent arriver après la position)
+    if (!gps) return;
+    let best = null;
+    map.querySelectorAll('.pl').forEach(p => {
+      const ll = stopLL(p); if (!ll) return;
+      const d = geoD([gps.lat, gps.lon], ll); if (!best || d < best.d) best = { p, d, ll };
+    });
+    gpsNear = best;
+    if (!best) return;
+    gpsStatus('GPS actif · précision ±' + Math.round(gps.acc || 0) + ' m');
+    if (best.d <= 5000) {
+      if (gpsLastNear !== best.p) { gpsLastNear = best.p; selectStop(best.p); if (typeof stpRefresh === 'function') stpRefresh(); }
+    } else gpsStatus('GPS actif · l\'arrêt le plus proche est à ' + fmtD(best.d));
+    const g = $('#gd'); if (g && curStop) g.innerHTML = gpsLine(curStop);
+  }
+  function gpsOnPos(pos) {
+    gps = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy || 0 };
+    const ll = [gps.lat, gps.lon];
+    if (!gpsLayers) {
+      if (!lm.getPane('gps')) { lm.createPane('gps'); lm.getPane('gps').style.zIndex = 640; }
+      gpsLayers = {
+        c: L.circle(ll, { pane: 'gps', radius: gps.acc, stroke: false, fillColor: '#1A73E8', fillOpacity: 0.15, interactive: false }).addTo(lm),
+        d: L.circleMarker(ll, { pane: 'gps', radius: 8, color: '#fff', weight: 3, fillColor: '#1A73E8', fillOpacity: 1, interactive: false }).addTo(lm)
+      };
+    } else { gpsLayers.c.setLatLng(ll).setRadius(gps.acc); gpsLayers.d.setLatLng(ll); }
+    gpsNearest();
+    if (gpsFirst) {                                  // premier point : on centre comme Google Maps (ou on cadre position + arrêt si on est loin)
+      gpsFirst = false;
+      if (gpsNear && gpsNear.d > 5000) lm.fitBounds(L.latLngBounds([ll, gpsNear.ll]).pad(0.3));
+      else lm.flyTo(ll, Math.max(lm.getZoom(), 14.5), { duration: 0.8 });
+    }
+  }
+  function gpsOnErr(e) {
+    const msg = e && e.code === 1 ? 'Localisation refusée : autorise-la dans les paramètres Android.' : e && e.code === 3 ? 'Position introuvable pour l\'instant…' : 'Position indisponible.';
+    gpsStatus('GPS : ' + msg);
+  }
+  function gpsStart() {
+    if (gpsWatch !== null) return;
+    if (!navigator.geolocation) { gpsStatus('GPS non disponible sur cet appareil.'); return; }
+    try { localStorage.setItem(GPS_KEY, '1'); } catch (e) {}
+    gpsFirst = true; gpsLastNear = null;
+    $('.gpsb').classList.add('on'); gpsStatus('Recherche de votre position…');
+    gpsWatch = navigator.geolocation.watchPosition(gpsOnPos, gpsOnErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  }
+  function gpsStop() {
+    if (gpsWatch !== null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; }
+    try { localStorage.setItem(GPS_KEY, '0'); } catch (e) {}
+    if (gpsLayers) { gpsLayers.c.remove(); gpsLayers.d.remove(); gpsLayers = null; }
+    gps = null; gpsNear = null; gpsLastNear = null;
+    $('.gpsb').classList.remove('on'); gpsStatus('');
+    const g = $('#gd'); if (g) g.innerHTML = '';
+  }
+  const GpsCtl = L.Control.extend({
+    options: { position: 'topright' },
+    onAdd() {
+      const d = L.DomUtil.create('div', 'leaflet-bar leaflet-control gpsb'), a = L.DomUtil.create('a', '', d);
+      a.href = '#'; a.title = 'Ma position (GPS)'; a.setAttribute('role', 'button');
+      a.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+      L.DomEvent.disableClickPropagation(d);
+      L.DomEvent.on(a, 'click', ev => {
+        L.DomEvent.preventDefault(ev);
+        if (gpsWatch === null) gpsStart();
+        else if (gps) lm.flyTo([gps.lat, gps.lon], Math.max(lm.getZoom(), 14.5), { duration: 0.6 });   // déjà actif : recentre sur moi
+      });
+      return d;
+    }
+  });
+  new GpsCtl().addTo(lm);                            // sous + / − et ⚙
+  $('#gpss').addEventListener('click', e => { if (e.target.closest('#gpsoff')) gpsStop(); });
+  setInterval(gpsNearest, 4000);
+  try { if (localStorage.getItem(GPS_KEY) === '1') gpsStart(); } catch (e) {}
+
+  /* ---------- boucle ---------- */
+  function status(cls, txt) { const s = $('#st'); s.className = cls; s.lastElementChild.textContent = txt; }
+  let feed = null, lastT = 0;
+  window.__feed = o => { feed = o; tick(); };       // traité dès réception, même quand l'appli est en arrière-plan (les timers JS y sont ralentis)
+  const mapFromHtml = h => new DOMParser().parseFromString('<body><svg id="map">' + h + '</svg></body>', 'text/html').querySelector('#map');
+  $('#rf').addEventListener('click', () => { if (window.AppNative && AppNative.reload) AppNative.reload(); else location.reload(); });
+  $('#st').addEventListener('click', () => { const p = $('#dbg'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; $('#xm').style.display = p.style.display; $('#xmr').style.display = p.style.display; });
+  $('#xm').addEventListener('click', () => {
+    const r = $('#xmr');
+    if (!mapHtml) { r.textContent = 'Carte pas encore chargée, réessaie dans quelques secondes.'; return; }
+    r.textContent = (window.AppNative && AppNative.saveMap) ? AppNative.saveMap(mapHtml) : 'Disponible seulement dans l\'application.';
+  });
+  setInterval(() => {
+    const p = $('#dbg');
+    if (p.style.display === 'none' || !window.AppNative) return;
+    p.textContent = AppNative.log() + '\n--\nflux: ' + (feed ? JSON.stringify({ bus: feed.buses && feed.buses.length, departs: feed.deps && feed.deps.length, err: feed.err, carte: !!feed.map, t: feed.t, attrsBus: feed.battrs, busAvecNumero: feed.bids, textesBus: feed.bnum, sonde: feed.probe, busHtml: feed.bhtml }) : 'aucun');
+  }, 1000);
+  async function tick() {
+    try {
+      // la source est lue par l'application (WebView caché) et poussée ici par window.__feed
+      const via = 'app';
+      if (!feed) { status('ok', 'Connexion à la source…'); return; }
+      if (feed.err) throw new Error(feed.err);
+      if (!ready && !feed.map) throw new Error('carte pas encore reçue');
+      if (feed.t === lastT) return;
+      lastT = feed.t;
+      if (feed.map && !mapSaved) {                  // carte reçue du site : gardée pour les prochains lancements
+        mapSaved = true; mapHtml = feed.map;
+        try { const h = String(hash(feed.map)); if (localStorage.getItem('tg-map-h') !== h) { localStorage.setItem('tg-map-v1', feed.map); localStorage.setItem('tg-map-h', h); } } catch (e) {}
+        if (ready && window.AppNative) AppNative.mapOk();
+      }
+      const d = { m: ready ? null : mapFromHtml(feed.map), buses: feed.buses, deps: feed.deps };
+      if (!ready) { initMap(d.m); if (window.AppNative) AppNative.mapOk(); }
+      last = d;
+      if (!settled) {                       // on attend que l'animation de départ de TarikGo soit finie
+        const still = d.buses.length > 0 && d.buses.length === warm.length &&
+          d.buses.every(b => warm.some(w => w.l === b.l && Math.hypot(w.x - b.x, w.y - b.y) < 2));
+        warm = d.buses;
+        if (still || (d.buses.length && Date.now() - t0 > 20000)) settled = true;
+        else { table(d.deps); status('ok', 'Chargement des bus…'); return; }
+      }
+      syncBuses(d.buses); table(d.deps);
+      const hh = new Date().toLocaleTimeString('fr-FR');
+      status('ok', `Mis à jour ${hh} (${via})`);
+      $('#msg').textContent = d.buses.length ? '' : `Source : ${via}. 0 bus pour l'instant, ${d.deps.length} départs lus. Attends 10 secondes; si ça reste à 0, dis-moi ce message.`;
+    } catch (e) {
+      status('err', 'Hors ligne, nouvel essai…');
+      $('#msg').textContent = 'Source : ' + e.message + '. Touche le texte en haut à droite pour voir le détail.';
+    }
+  }
+  (async function preload() {                     // carte tout de suite : map.html de l'APK, sinon dernier cache
+    let html = null;
+    try { const r = await fetch('map.html'); if (r.ok) html = await r.text(); } catch (e) {}
+    if (!html || html.length < 200) { html = null; try { html = localStorage.getItem('tg-map-v1'); } catch (e) {} }
+    if (html && !ready) { mapHtml = html; try { initMap(mapFromHtml(html)); } catch (e) {} }
+  })();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { lm.invalidateSize(); rescale(true); tick(); } catch (e) {} } });
+  (async function loop() { await tick(); setTimeout(loop, settled ? 2000 : 1000); })();
+})();
+</script>
+</body>
+</html>

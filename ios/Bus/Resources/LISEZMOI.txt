@@ -1,0 +1,1 @@
+Les fichiers web (index.html, extract.js, stops.json, leaflet.*) sont copiés ici par le workflow GitHub.
