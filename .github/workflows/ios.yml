@@ -11,11 +11,10 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
-      # Une seule source pour la partie web : les mêmes fichiers que l'APK Android
       - name: Copy web assets
         run: |
           mkdir -p ios/Bus/Resources
@@ -39,4 +38,11 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -R ios/build/Build/Products/Release-iphoneos/Bus.app
+          cp -R ios/build/Build/Products/Release-iphoneos/Bus.app Payload/
+          zip -r Bus.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bus-ipa
+          path: Bus.ipa
